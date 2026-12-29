@@ -14,7 +14,7 @@ export function Logo() {
 }
 export function Footer() {
   return (
-    <footer className="row flex-wrap !gap-6 border-t border-line mt-24 pt-10 text-muted">
+    <footer className="row flex-wrap !gap-6 border-t border-line mt-24 pt-10 text-subtle">
       <Logo />© 2026 FebSpace
       <Link className="sm:ml-auto" href="/shop">
         Shop

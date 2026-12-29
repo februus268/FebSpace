@@ -1,4 +1,15 @@
 "use client";
+import { Card as Panel } from "@/shared/ui/card";
+import { Button } from "@/shared/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { useState } from "react";
 import { categories, formats, products, Product } from "./data";
 import { Card } from "./Card";
@@ -45,67 +56,89 @@ export default function Filters({
               ? "Templates"
               : categories[category] || "All documents"}
           </h1>
-          <p className="text-base text-muted mt-2">
+          <p className="text-base text-subtle mt-2">
             {results.length} documents{" "}
             {q && <button onClick={() => setQ("")}>“{q}” ×</button>}
           </p>
         </div>
-        <label className="row text-muted shrink-0 whitespace-nowrap">
+        <div className="row text-subtle shrink-0 whitespace-nowrap">
           Sort by
-          <select
-            className="!w-48 !rounded-full text-ink !py-2"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            {["Bestselling", "Newest", "Lowest price", "Highest price"].map(
-              (x) => (
-                <option key={x}>{x}</option>
-              ),
-            )}
-          </select>
-        </label>
+          <Select value={sort} onValueChange={setSort}>
+            <SelectTrigger
+              aria-label="Sort by"
+              className="w-48 rounded-full text-ink bg-white text-base px-4 data-[size=default]:h-11"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {["Bestselling", "Newest", "Lowest price", "Highest price"].map(
+                (x) => (
+                  <SelectItem key={x} value={x}>
+                    {x}
+                  </SelectItem>
+                ),
+              )}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       <div className="grid lg:grid-cols-[264px_1fr] gap-5 items-start">
-        <aside className="panel p-5 grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
-          {[categories, formats, prices].map((group, i) => (
-            <fieldset key={i}>
-              <legend className="font-semibold mb-1">
-                {["Category", "File type", "Price"][i]}
-              </legend>
-              {group.map((name, j) => (
-                <label key={name} className="row cursor-pointer min-h-11">
-                  <input
-                    className="size-[18px]"
-                    type={i ? "checkbox" : "radio"}
-                    checked={i ? filters.includes(name) : category === j}
-                    onChange={() => {
-                      setLimit(11);
-                      if (!i) setCategory(j);
-                      else
-                        setFilters(
-                          filters.includes(name)
-                            ? filters.filter((x) => x !== name)
-                            : [...filters, name],
-                        );
-                    }}
-                  />
-                  {name}
-                  <span className="note ml-auto">
-                    {
-                      products.filter((p) =>
-                        i === 0
-                          ? !j || p.category === j
-                          : i === 1
-                            ? p.format === name
-                            : price(p) === name,
-                      ).length
-                    }
-                  </span>
-                </label>
-              ))}
+        <Panel asChild>
+          <aside className="p-5 grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
+            <fieldset>
+              <legend className="font-semibold mb-1">Category</legend>
+              <RadioGroup
+                aria-label="Category"
+                className="gap-0"
+                value={String(category)}
+                onValueChange={(v) => {
+                  setCategory(Number(v));
+                  setLimit(11);
+                }}
+              >
+                {categories.map((name, i) => (
+                  <label className="row cursor-pointer min-h-11" key={name}>
+                    <RadioGroupItem value={String(i)} />
+                    {name}
+                    <span className="note ml-auto">
+                      {products.filter((p) => !i || p.category === i).length}
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
             </fieldset>
-          ))}
-        </aside>
+            {[formats, prices].map((group, i) => (
+              <fieldset key={i}>
+                <legend className="font-semibold mb-1">
+                  {i ? "Price" : "File type"}
+                </legend>
+                {group.map((name) => (
+                  <label key={name} className="row cursor-pointer min-h-11">
+                    <Checkbox
+                      checked={filters.includes(name)}
+                      onCheckedChange={(checked) => {
+                        setLimit(11);
+                        setFilters((prev) =>
+                          checked
+                            ? [...prev, name]
+                            : prev.filter((x) => x !== name),
+                        );
+                      }}
+                    />
+                    {name}
+                    <span className="note ml-auto">
+                      {
+                        products.filter(
+                          (p) => (i ? price(p) : p.format) === name,
+                        ).length
+                      }
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </aside>
+        </Panel>
         <div>
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
             {results.slice(0, limit).map((item, i) => (
@@ -117,14 +150,12 @@ export default function Filters({
               Showing {Math.min(limit, results.length)} of {results.length}
             </p>
             {limit < results.length && (
-              <button className="btn" onClick={() => setLimit(limit + 12)}>
-                Show more
-              </button>
+              <Button onClick={() => setLimit(limit + 12)}>Show more</Button>
             )}
             {!results.length && (
-              <a className="btn" href="/shop">
-                Reset filters
-              </a>
+              <Button asChild>
+                <a href="/shop">Reset filters</a>
+              </Button>
             )}
           </div>
         </div>

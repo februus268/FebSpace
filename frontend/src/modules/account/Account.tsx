@@ -1,5 +1,22 @@
 "use client";
-import { useRef, useState } from "react";
+import { Card as Panel } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
+import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/shared/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
+import { useState } from "react";
 import {
   Library,
   Receipt,
@@ -24,7 +41,8 @@ function Status({ complete }: { complete: boolean }) {
   return (
     <span
       className={
-        "btn !min-h-7 !px-2 text-xs " + (complete ? "!bg-soft" : "selected")
+        "inline-flex items-center gap-2 font-medium border rounded-full min-h-7 px-2 text-xs " +
+        (complete ? "!bg-soft" : "border-brand text-brand")
       }
     >
       {complete ? <Check size={12} /> : <Receipt size={12} />}
@@ -35,109 +53,111 @@ function Status({ complete }: { complete: boolean }) {
 function Tracker() {
   const [order, set] = useState<(typeof orders)[number] | undefined>(orders[0]);
   return (
-    <section className="panel pad my-5">
-      <form
-        className="grid md:grid-cols-[1fr_1.4fr_1.4fr_auto] items-end gap-3 border-b border-line pb-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          set(
-            orders.find(
-              (o) =>
-                o.id === String(data.get("id")).trim().toUpperCase() &&
-                String(data.get("email")).trim().toLowerCase() === email,
-            ),
-          );
-        }}
-      >
-        <div>
-          <h3>Track an order</h3>
-          <p className="note max-w-[210px]">
-            No sign-in needed. Both details are on your receipt.
-          </p>
-        </div>
-        <label>
-          Order ID
-          <input required name="id" defaultValue="FS-1048" />
-        </label>
-        <label>
-          Email
-          <input type="email" required name="email" defaultValue={email} />
-        </label>
-        <button className="btn primary">Track Order</button>
-      </form>
-      {order ? (
-        <div className="grid md:grid-cols-[23%_1fr] gap-3 pt-6">
+    <Panel asChild>
+      <section className="pad my-5">
+        <form
+          className="grid md:grid-cols-[1fr_1.4fr_1.4fr_auto] items-end gap-3 border-b border-line pb-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            set(
+              orders.find(
+                (o) =>
+                  o.id === String(data.get("id")).trim().toUpperCase() &&
+                  String(data.get("email")).trim().toLowerCase() === email,
+              ),
+            );
+          }}
+        >
           <div>
-            <div className="row mb-2">
-              <h3>{order.id}</h3>
-              <Status complete={order !== orders[0]} />
-            </div>
-            <p className="note">
-              {order.items.length} file{order.items.length > 1 ? "s" : ""},{" "}
-              {money(order.total)}
+            <h3>Track an order</h3>
+            <p className="note max-w-[210px]">
+              No sign-in needed. Both details are on your receipt.
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              "Order placed",
-              "Payment received",
-              "Files emailed",
-              "Files downloaded",
-            ].map((label, i) => {
-              const done = i < 3 || order !== orders[0];
-              return (
-                <div key={label}>
-                  <div className="row mb-2">
-                    <span
-                      className={
-                        "size-[18px] rounded-full border " +
-                        (done ? "bg-accent text-white" : "border-muted")
-                      }
-                    >
-                      {done && <Check size={16} />}
-                    </span>
-                    {i < 3 && (
+          <label>
+            Order ID
+            <Input required name="id" defaultValue="FS-1048" />
+          </label>
+          <label>
+            Email
+            <Input type="email" required name="email" defaultValue={email} />
+          </label>
+          <Button variant="default">Track Order</Button>
+        </form>
+        {order ? (
+          <div className="grid md:grid-cols-[23%_1fr] gap-3 pt-6">
+            <div>
+              <div className="row mb-2">
+                <h3>{order.id}</h3>
+                <Status complete={order !== orders[0]} />
+              </div>
+              <p className="note">
+                {order.items.length} file{order.items.length > 1 ? "s" : ""},{" "}
+                {money(order.total)}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                "Order placed",
+                "Payment received",
+                "Files emailed",
+                "Files downloaded",
+              ].map((label, i) => {
+                const done = i < 3 || order !== orders[0];
+                return (
+                  <div key={label}>
+                    <div className="row mb-2">
                       <span
                         className={
-                          "flex-1 h-px " +
-                          (i === 2 && order === orders[0]
-                            ? "bg-line"
-                            : "bg-accent")
+                          "size-[18px] rounded-full border " +
+                          (done ? "bg-brand text-white" : "border-subtle")
                         }
-                      />
-                    )}
+                      >
+                        {done && <Check size={16} />}
+                      </span>
+                      {i < 3 && (
+                        <span
+                          className={
+                            "flex-1 h-px " +
+                            (i === 2 && order === orders[0]
+                              ? "bg-line"
+                              : "bg-brand")
+                          }
+                        />
+                      )}
+                    </div>
+                    {label}
+                    <p className="note">
+                      {done
+                        ? order.date +
+                          ", " +
+                          ["09:14", "09:15", "09:15", "09:20"][i]
+                        : "Not yet"}
+                    </p>
                   </div>
-                  {label}
-                  <p className="note">
-                    {done
-                      ? order.date +
-                        ", " +
-                        ["09:14", "09:15", "09:15", "09:20"][i]
-                      : "Not yet"}
-                  </p>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ) : (
-        <p role="alert" className="pt-5">
-          No matching order. Check your order ID and email.
-        </p>
-      )}
-    </section>
+        ) : (
+          <p role="alert" className="pt-5">
+            No matching order. Check your order ID and email.
+          </p>
+        )}
+      </section>
+    </Panel>
   );
 }
 export default function Account() {
   const [view, setView] = useState("Order History"),
     [files, show] = useState<number[]>([]),
     [signed, setSigned] = useState(true),
-    dialog = useRef<HTMLDialogElement>(null),
+    [isOpen, setOpen] = useState(false),
     [name, rename] = useState("Linh Tran");
   function downloads(items: number[]) {
     show(items);
-    dialog.current?.showModal();
+    setOpen(true);
   }
   return (
     <>
@@ -145,47 +165,53 @@ export default function Account() {
       <Tracker />
       {signed ? (
         <div className="grid lg:grid-cols-[264px_minmax(0,1fr)] items-start gap-5">
-          <aside className="panel p-3">
-            <div className="p-3">
-              <h3>{name}</h3>
-              <p className="note">{email}</p>
-            </div>
-            <div className="border-y border-line py-3">
-              {[Library, Receipt, MapPin, SlidersHorizontal].map((Icon, i) => {
-                const title = [
-                  "My Library",
-                  "Order History",
-                  "Saved Addresses",
-                  "Settings",
-                ][i];
-                return (
-                  <button
-                    key={title}
-                    className={
-                      "row w-full p-3 rounded-xl " +
-                      (view === title ? "bg-soft" : "text-muted")
-                    }
-                    onClick={() => {
-                      setView(title);
-                      if (i === 2)
-                        document.getElementById("addresses")?.scrollIntoView();
-                    }}
-                  >
-                    <Icon size={16} />
-                    {title}
-                    <span className="ml-auto note">{[8, 6, 2][i]}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              onClick={() => setSigned(false)}
-              className="row p-3 mt-2 text-muted"
-            >
-              <LogOut size={16} />
-              Sign out
-            </button>
-          </aside>
+          <Panel asChild>
+            <aside className="p-3">
+              <div className="p-3">
+                <h3>{name}</h3>
+                <p className="note">{email}</p>
+              </div>
+              <div className="border-y border-line py-3">
+                {[Library, Receipt, MapPin, SlidersHorizontal].map(
+                  (Icon, i) => {
+                    const title = [
+                      "My Library",
+                      "Order History",
+                      "Saved Addresses",
+                      "Settings",
+                    ][i];
+                    return (
+                      <button
+                        key={title}
+                        className={
+                          "row w-full p-3 rounded-xl " +
+                          (view === title ? "bg-soft" : "text-subtle")
+                        }
+                        onClick={() => {
+                          setView(title);
+                          if (i === 2)
+                            document
+                              .getElementById("addresses")
+                              ?.scrollIntoView();
+                        }}
+                      >
+                        <Icon size={16} />
+                        {title}
+                        <span className="ml-auto note">{[8, 6, 2][i]}</span>
+                      </button>
+                    );
+                  },
+                )}
+              </div>
+              <button
+                onClick={() => setSigned(false)}
+                className="row p-3 mt-2 text-subtle"
+              >
+                <LogOut size={16} />
+                Sign out
+              </button>
+            </aside>
+          </Panel>
           <div className="grid gap-5 min-w-0">
             <div className="grid sm:grid-cols-[2fr_1fr_1fr] gap-4">
               {[
@@ -193,86 +219,92 @@ export default function Account() {
                 ["Total spent", "$81.40", "across 6 orders"],
                 ["Ready to download", "2", "files from FS-1048"],
               ].map(([title, total, text], i) => (
-                <section key={title} className="panel relative p-5 xl:p-6">
-                  {title}
-                  <p
-                    className={
-                      "large mt-7 mb-1 " + (i === 2 ? "text-accent" : "")
-                    }
-                  >
-                    {total}
-                  </p>
-                  <p className="note">{text}</p>
-                  {!i && (
-                    <img
-                      className="absolute right-2 top-2 h-[calc(100%-16px)] w-[56%] bg-soft rounded-xl object-contain"
-                      src="/art/account0.svg"
-                      alt=""
-                    />
-                  )}
-                </section>
+                <Panel asChild key={title}>
+                  <section className="relative p-5 xl:p-6">
+                    {title}
+                    <p
+                      className={
+                        "large mt-7 mb-1 " + (i === 2 ? "text-brand" : "")
+                      }
+                    >
+                      {total}
+                    </p>
+                    <p className="note">{text}</p>
+                    {!i && (
+                      <img
+                        className="absolute right-2 top-2 h-[calc(100%-16px)] w-[56%] bg-soft rounded-xl object-contain"
+                        src="/art/account0.svg"
+                        alt=""
+                      />
+                    )}
+                  </section>
+                </Panel>
               ))}
             </div>
-            <section id="history" className="panel px-5 xl:px-8 pt-6 pb-3">
-              {view === "Settings" ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    rename(String(new FormData(e.currentTarget).get("name")));
-                    setView("Order History");
-                  }}
-                >
-                  <label>
-                    Name
-                    <input name="name" required defaultValue={name} />
-                  </label>
-                  <button className="btn mt-4">Save</button>
-                </form>
-              ) : view === "My Library" ? (
-                <>
-                  <h3>My Library</h3>
-                  {orders
-                    .flatMap((o) => o.items)
-                    .map((id) => (
-                      <button
-                        key={id}
-                        className="between w-full py-4"
-                        onClick={() => downloads([id])}
-                      >
-                        {products[id].title}
-                        <Download size={17} />
-                      </button>
-                    ))}
-                </>
-              ) : (
-                <>
-                  <div className="between flex-wrap mb-2">
-                    <h3>Order history</h3>
-                    <p className="note">
-                      Delivered: files emailed. Completed: files downloaded.
-                    </p>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[765px] text-left">
-                      <thead className="note">
-                        <tr>
+            <Panel asChild>
+              <section id="history" className="px-5 xl:px-8 pt-6 pb-3">
+                {view === "Settings" ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      rename(String(new FormData(e.currentTarget).get("name")));
+                      setView("Order History");
+                    }}
+                  >
+                    <label>
+                      Name
+                      <Input name="name" required defaultValue={name} />
+                    </label>
+                    <Button className="mt-4">Save</Button>
+                  </form>
+                ) : view === "My Library" ? (
+                  <>
+                    <h3>My Library</h3>
+                    {orders
+                      .flatMap((o) => o.items)
+                      .map((id) => (
+                        <button
+                          key={id}
+                          className="between w-full py-4"
+                          onClick={() => downloads([id])}
+                        >
+                          {products[id].title}
+                          <Download size={17} />
+                        </button>
+                      ))}
+                  </>
+                ) : (
+                  <>
+                    <div className="between flex-wrap mb-2">
+                      <h3>Order history</h3>
+                      <p className="note">
+                        Delivered: files emailed. Completed: files downloaded.
+                      </p>
+                    </div>
+
+                    <Table className="w-full min-w-[765px] text-left">
+                      <TableHeader className="note">
+                        <TableRow>
                           {["Order", "Items", "Status", "Total", ""].map(
                             (t, i) => (
-                              <th key={i} className="py-3 font-normal">
+                              <TableHead key={i} className="py-3 font-normal">
                                 {t}
-                              </th>
+                              </TableHead>
                             ),
                           )}
-                        </tr>
-                      </thead>
-                      <tbody>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {orders.map(({ date, items, total, id }, i) => (
-                          <tr key={id} className="border-t border-line h-20">
-                            <td>
+                          <TableRow
+                            key={id}
+                            className="border-t border-line h-20"
+                          >
+                            <TableCell>
                               <b>{id}</b>
                               <p className="note">{date} 2026</p>
-                            </td>
-                            <td>
+                            </TableCell>
+                            <TableCell>
                               <div className="row">
                                 <img
                                   src={image(products[items[0]])}
@@ -292,60 +324,58 @@ export default function Account() {
                                   </p>
                                 </div>
                               </div>
-                            </td>
-                            <td>
+                            </TableCell>
+                            <TableCell>
                               <Status complete={!!i} />
-                            </td>
-                            <td className="text-lg font-semibold">
+                            </TableCell>
+                            <TableCell className="text-lg font-semibold">
                               {money(total)}
-                            </td>
-                            <td className="text-right w-[154px]">
-                              <button
-                                className={
-                                  "btn !px-3 !min-h-[42px] " +
-                                  (!i ? "primary" : "")
-                                }
+                            </TableCell>
+                            <TableCell className="text-right w-[154px]">
+                              <Button
+                                className="!px-3 !min-h-[42px]"
+                                variant={!i ? "default" : "outline"}
                                 onClick={() => downloads(items)}
                               >
                                 <Download size={16} /> Download File
-                              </button>
-                            </td>
-                          </tr>
+                              </Button>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-            </section>
+                      </TableBody>
+                    </Table>
+                  </>
+                )}
+              </section>
+            </Panel>
             <Addresses />
           </div>
         </div>
       ) : (
-        <button className="btn" onClick={() => setSigned(true)}>
-          Open demo account
-        </button>
+        <Button onClick={() => setSigned(true)}>Open demo account</Button>
       )}
-      <dialog ref={dialog} className="panel pad">
-        <h3>Sample previews</h3>
-        <p className="note my-4">
-          Only preview images are available in this demo.
-        </p>
-        {files.map((i) => (
-          <a
-            download
-            key={i}
-            className="between py-3"
-            href={image(products[i])}
-          >
-            {products[i].title}
-            <Download size={17} />
-          </a>
-        ))}
-        <button className="btn mt-5" onClick={() => dialog.current?.close()}>
-          Close
-        </button>
-      </dialog>
+      <Dialog open={isOpen} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>Sample previews</DialogTitle>
+          <DialogDescription>
+            Only preview images are available in this demo.
+          </DialogDescription>
+          {files.map((i) => (
+            <a
+              download
+              key={i}
+              className="between py-3"
+              href={image(products[i])}
+            >
+              {products[i].title}
+              <Download size={17} />
+            </a>
+          ))}
+          <Button className="mt-5" onClick={() => setOpen(false)}>
+            Close
+          </Button>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
