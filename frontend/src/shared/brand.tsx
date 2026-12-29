@@ -1,0 +1,27 @@
+import Link from "next/link";
+export const email = "hello@febspace.example";
+export function Logo() {
+  return (
+    <Link href="/" className="row text-lg tracking-tight font-semibold">
+      <svg width="22" height="22" fill="currentColor">
+        <rect width="12" height="22" rx="3.5" />
+        <rect x="14" width="8" height="10" rx="3" />
+        <rect x="14" y="12" width="8" height="10" rx="3" />
+      </svg>
+      FebSpace
+    </Link>
+  );
+}
+export function Footer() {
+  return (
+    <footer className="row flex-wrap !gap-6 border-t border-line mt-24 pt-10 text-muted">
+      <Logo />© 2026 FebSpace
+      <Link className="sm:ml-auto" href="/shop">
+        Shop
+      </Link>
+      <Link href="/account">Track an order</Link>
+      <Link href="/policies">Policies & Legal</Link>
+      <a href={"mailto:" + email}>{email}</a>
+    </footer>
+  );
+}

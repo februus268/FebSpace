@@ -1,0 +1,68 @@
+[
+  {
+    "title": "Terms of Service",
+    "parts": [
+      [
+        "Your order",
+        "An order is confirmed when your payment clears. We then email a receipt with your order ID and download links."
+      ],
+      [
+        "Your account",
+        "Keep your sign-in details private. You can also buy without an account and track the order by ID and email."
+      ],
+      [
+        "Prices",
+        "Prices are in US dollars. The total at checkout, including any promo code and tax, is the amount you pay."
+      ]
+    ],
+    "intro": "These terms apply when you browse FebSpace or buy a document from it. Placing an order means you accept them."
+  },
+  {
+    "title": "Digital Refund Policy",
+    "parts": [
+      [
+        "Before you download",
+        "Write to us within 14 days of purchase and we refund the full amount to your original payment method."
+      ],
+      ["After you download", "The purchase is final and cannot be refunded."],
+      [
+        "Faulty files",
+        "If a file is damaged or does not match its description, we replace it. If we cannot, we refund you, even after a download."
+      ]
+    ],
+    "intro": "Digital files cannot be returned like a physical item, so refunds depend on whether you have downloaded the file."
+  },
+  {
+    "title": "Personal & Commercial License",
+    "parts": [],
+    "intro": "You buy a license to use a document, and FebSpace keeps the copyright. Every order includes the personal license unless you choose the commercial one.",
+    "table": [
+      ["What you can do", "Personal", "Commercial"],
+      ["Read, print and edit your copy", "Allowed", "Allowed"],
+      ["Use for study, work or a job search", "Allowed", "Allowed"],
+      ["People covered", "1 person", "Up to 5 people"],
+      ["Updates to the same document", "Included", "Included"],
+      ["Use in paid client work", "Not allowed", "Allowed"],
+      ["Use as part of a product you sell", "Not allowed", "Allowed"],
+      ["Resell or share the original files", "Not allowed", "Not allowed"]
+    ]
+  },
+  {
+    "title": "Privacy Policy",
+    "parts": [
+      [
+        "What we store",
+        "Your email, billing address and order history. Card and bank details go straight to the payment provider and never reach our servers."
+      ],
+      [
+        "How we use it",
+        "To send your files, answer your questions and meet tax rules. We do not sell your data."
+      ],
+      [
+        "Your choices",
+        "You can ask for a copy of your data, correct it or have it deleted. We keep only the invoices that the law requires."
+      ]
+    ],
+    "intro": "We collect only what we need to deliver your files and keep a record of the sale."
+  }
+]
