@@ -1,0 +1,27 @@
+name: docvault
+services:
+  postgres:
+    image: postgres:latest
+    container_name: docvault-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - docvault_pgdata:/var/lib/postgresql
+
+  redis:
+    image: redis:latest
+    container_name: docvault-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT}:6379"
+    volumes:
+      - docvault_redisdata:/data
+
+volumes:
+  docvault_pgdata:
+  docvault_redisdata:

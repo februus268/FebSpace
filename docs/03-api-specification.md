@@ -1,0 +1,92 @@
+# FebSpace · Đặc tả API v1
+
+*Personal Digital Storefront & Automated PayOS Revenue Ledger*
+
+Đây là hợp đồng triển khai cho ứng dụng. Tiền là số nguyên VNĐ, thời gian ISO 8601 có múi giờ, ID là UUID. Đường dẫn dưới đây có tiền tố `/api/v1`. Gửi JSON và `Authorization: Bearer <token>` cho các route yêu cầu đăng nhập. Phân trang theo `limit` mặc định 20, tối đa 100 và `offset` mặc định 0.
+
+## Tài khoản và danh mục
+
+| Phương thức và đường dẫn | Quyền | Hành vi |
+| --- | --- | --- |
+| POST /auth/register | Công khai | Nhận email, password, fullName. Trả 201 và hồ sơ CUSTOMER |
+| POST /auth/login | Công khai | Nhận email và password. Trả 200 cùng accessToken |
+| GET /users/me | Đăng nhập | Hồ sơ hiện tại, loại passwordHash |
+| GET /products | Công khai | Danh sách PUBLISHED mới nhất, hỗ trợ limit và offset |
+| GET /products/{slug} | Công khai | Chi tiết công khai hoặc 404 |
+| POST /admin/products | ADMIN | Tạo tài liệu, trả 201 và ID |
+| PUT /admin/products/{id} | ADMIN | Cập nhật thông tin, giá, khóa kho và trạng thái |
+| GET /admin/products/{id} | ADMIN | Xem thông tin nội bộ kể cả bản nháp |
+
+Ví dụ dữ liệu quản trị khi xuất bản sản phẩm miễn phí
+
+```json
+{
+  "title": "Bộ đề cương SQL",
+  "slug": "de-cuong-sql",
+  "description": "Bài tập ôn tập có lời giải",
+  "category": "ACADEMIC",
+  "price": 0,
+  "coverImageUrl": "https://cdn.example.org/sql.webp",
+  "previewUrl": "https://cdn.example.org/sql-preview.pdf",
+  "storageKey": "private/sql-v1.pdf",
+  "status": "PUBLISHED"
+}
+```
+
+Các loại hợp lệ gồm TECH, ACADEMIC, TEMPLATE, CAREER. Trạng thái gồm DRAFT, PUBLISHED, ARCHIVED. Không trả storageKey trong phản hồi công khai. Kiểm tra quyền ADMIN ở máy chủ.
+
+## Đơn hàng và thư viện
+
+| Phương thức và đường dẫn | Quyền | Hành vi |
+| --- | --- | --- |
+| POST /orders | CUSTOMER | Nhận duy nhất productId. Trả 201 khi tạo mới hoặc 200 khi tiếp tục đơn còn hiệu lực |
+| GET /orders | CUSTOMER | Đơn của người đăng nhập, mới nhất trước |
+| GET /orders/{id} | Chủ đơn | Trả trạng thái hiện tại và thời hạn để client kiểm tra sau khi quét QR |
+| POST /products/{id}/download | Chủ sở hữu | Trả 200 với downloadUrl và expiresAt, Cache-Control no-store |
+
+Ví dụ phản hồi khi nhận miễn phí
+
+```json
+{
+  "id": "0b666644-4ce7-4610-b10e-a1b125c56201",
+  "orderCode": "FS0001",
+  "status": "COMPLETED",
+  "amount": 0,
+  "payment": null
+}
+```
+
+Ví dụ phản hồi khi mua tài liệu trả phí
+
+```json
+{
+  "id": "57198668-a29b-40a4-a049-dc4d5346200d",
+  "orderCode": "FS0002",
+  "amount": 59000,
+  "status": "PENDING",
+  "expiresAt": "2026-12-29T15:15:00Z",
+  "payment": {
+    "status": "PENDING",
+    "payosOrderCode": 260001,
+    "checkoutUrl": "https://pay.example.org/link",
+    "qrCode": "<chuỗi QR do PayOS trả về>"
+  }
+}
+```
+
+Bỏ qua mọi giá do client cung cấp. Khi đơn đã hoàn tất, hiển thị nút tải thay cho QR. Link tải chỉ có hiệu lực 300 giây cho một file. Từ chối tài khoản bị khóa, đơn của người khác, đơn chưa hoàn tất hoặc đã hoàn tiền.
+
+## PayOS và đối soát
+
+**POST /payments/webhook** nhận payload gốc của PayOS, gồm code, success, data và signature. Không yêu cầu token người dùng. Xác thực HMAC-SHA256 theo [hướng dẫn PayOS](https://payos.vn/docs/tich-hop-webhook/kiem-tra-du-lieu-voi-signature/) với checksum key phía server. Chỉ chấp nhận thanh toán thành công với data.code bằng `00`, data.currency bằng `VND` và data.amount khớp đơn của data.orderCode.
+
+Dùng data.reference duy nhất để chống xử lý lặp. Lưu payload gốc dạng TEXT khi xác nhận. Không công khai payload hoặc khóa bí mật. Trả 200 sau khi commit hoặc khi xác nhận được sự kiện trùng khớp. Chuyển khoản đến muộn hay tham chiếu xung đột cần đối soát. Không mở khóa bằng redirect.
+
+| Phương thức và đường dẫn | Quyền | Kết quả |
+| --- | --- | --- |
+| GET /admin/ledger | ADMIN | Danh sách bút toán có dấu, mã đơn, số dư đầu và cuối, mô tả và thời gian |
+| GET /admin/ledger/balance | ADMIN | Tổng doanh thu ròng hiện tại, mặc định 0 |
+
+## Quy ước lỗi
+
+Lỗi có dạng `{"code":"ORDER_EXPIRED","message":"Đơn hàng đã hết hạn"}`. Dùng 400 cho dữ liệu không hợp lệ, 401 cho xác thực hoặc chữ ký sai, 403 cho thiếu quyền, 404 cho tài nguyên không hiển thị, 409 cho trạng thái xung đột hoặc lệch tiền và 503 cho lỗi cổng tạm thời. Không trả lỗi SQL nội bộ.
