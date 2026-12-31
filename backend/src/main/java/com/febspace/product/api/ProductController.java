@@ -137,9 +137,12 @@ public class ProductController {
     @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<Map<String, String>> uploadPublicMedia(
             @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) MultipartFile thumbnail,
+            @RequestParam(required = false) MultipartFile medium,
+            @RequestParam(required = false) MultipartFile large,
             @RequestParam(defaultValue = "covers") String folder) throws IOException {
         String safeFolder = "previews".equals(folder) ? "previews" : "covers";
-        String publicUrl = r2PublicStorage.uploadPublicAsset(file, safeFolder);
+        String publicUrl = r2PublicStorage.uploadPublicAsset(file, safeFolder, thumbnail, medium, large);
         return ApiResponse.ok("File uploaded to CDN.", Map.of("url", publicUrl));
     }
 

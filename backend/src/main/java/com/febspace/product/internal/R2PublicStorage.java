@@ -33,6 +33,11 @@ public class R2PublicStorage {
     }
 
     public String uploadPublicAsset(MultipartFile file, String folder) throws IOException {
+        return uploadPublicAsset(file, folder, null, null, null);
+    }
+
+    public String uploadPublicAsset(MultipartFile file, String folder, MultipartFile thumbnail,
+            MultipartFile medium, MultipartFile large) throws IOException {
         if (s3Client == null) {
             throw new IllegalStateException("Cloudflare R2 storage is not configured.");
         }
@@ -40,7 +45,8 @@ public class R2PublicStorage {
             throw new IllegalArgumentException("Uploaded file must not be empty.");
         }
         String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)) {
+        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)
+                || ("application/pdf".equals(contentType) && !"previews".equals(folder))) {
             throw new IllegalArgumentException("Only PNG, JPG, WEBP images or PDF previews are allowed.");
         }
 
@@ -50,12 +56,30 @@ public class R2PublicStorage {
             case "application/pdf" -> ".pdf";
             default -> ".jpg";
         };
-        String objectKey = folder + "/" + UUID.randomUUID() + ext;
+        String key = folder + "/" + UUID.randomUUID();
+        if (thumbnail == null && medium == null && large == null) {
+            return put(file, key + ext);
+        }
+        if (!"covers".equals(folder) || !isWebp(thumbnail) || !isWebp(medium) || !isWebp(large)) {
+            throw new IllegalArgumentException("A cover requires three WebP variants.");
+        }
+        // Publish the URL only after the entire set is available.
+        put(file, key + "/original" + ext);
+        put(thumbnail, key + "/thumbnail.webp");
+        put(medium, key + "/medium.webp");
+        return put(large, key + "/large.webp");
+    }
 
+    private static boolean isWebp(MultipartFile file) {
+        return file != null && !file.isEmpty() && "image/webp".equals(file.getContentType());
+    }
+
+    private String put(MultipartFile file, String objectKey) throws IOException {
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(bucketName)
                 .key(objectKey)
-                .contentType(contentType)
+                .contentType(file.getContentType())
+                .cacheControl("public, max-age=604800, s-maxage=2592000, immutable")
                 .build();
 
         try (var stream = file.getInputStream()) {

@@ -72,6 +72,21 @@ class ProductServiceTest {
         assertNotVisible("guide");
     }
 
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void popularCacheIsSeparateAndInvalidatedOnRepricing(@Autowired CacheManager caches) throws SQLException {
+        UUID id = products.createProduct(product("book", "PUBLISHED", 59000));
+        var cache = caches.getCache("published_products");
+        products.searchProducts(4, 0, "", "", "", "popular", java.util.List.of());
+        assertThat(cache.get("popular_4_0")).isNotNull();
+        assertThat(products.searchProducts(4, 0, "", "", "", "popular", java.util.List.of()))
+                .singleElement().satisfies(row -> assertThat(row.price()).isEqualTo(59000));
+        products.updateProduct(id, product("book", "PUBLISHED", 79000));
+        assertThat(cache.get("popular_4_0")).isNull();
+        assertThat(products.searchProducts(4, 0, "", "", "", "popular", java.util.List.of()))
+                .singleElement().satisfies(row -> assertThat(row.price()).isEqualTo(79000));
+    }
+
     private void assertNotVisible(String slug) throws SQLException {
         assertThat(products.listPublishedProducts(null, null)).isEmpty();
         var error = assertThrows(ResponseStatusException.class, () -> products.getProductBySlug(slug));

@@ -61,6 +61,8 @@ public class ProductService {
         return searchProducts(limit, offset, "", "", "", "newest", List.of());
     }
 
+    @Cacheable(value = "published_products", key = "'popular_' + #limit + '_' + #offset",
+            condition = "#sort == 'popular' && #category.isEmpty() && #query.isEmpty() && #price.isEmpty() && #ids.isEmpty()")
     public List<ProductsQueries.ListPublishedProductsRow> searchProducts(Integer limit, Integer offset,
             String category, String query, String price, String sort, List<UUID> ids) throws SQLException {
         if ((!category.isEmpty() && !CATEGORIES.contains(category)) || query.length() > 255
