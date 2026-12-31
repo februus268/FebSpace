@@ -30,6 +30,8 @@ The following design documents are available in Vietnamese.
 
 ## Run locally
 
+Generate a separate key per environment with `openssl rand -hex 32`. Store the same local `FEBSPACE_SERVICE_KEY` in the root `.env.local` and `frontend/.env.local`. Restart both servers after changing it. The Next.js server sends the key to Spring in `X-FebSpace-Key`. Never put it in a `NEXT_PUBLIC_` variable, a browser request or a URL. See [production rollout](docs/en/infrastructure.md#server-access).
+
 ### Frontend
 
 With Node.js 22 and npm installed, run these commands from the repository root.

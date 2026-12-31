@@ -2,8 +2,8 @@ package com.febspace.product.api;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static com.febspace.common.FrontendRequests.get;
+import static com.febspace.common.FrontendRequests.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.febspace.identity.internal.AuthService;
@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(properties = "febspace.order.cleanup.enabled=false")
@@ -62,6 +63,32 @@ class ProductControllerTest {
         UUID user = auth.register(email, password, "Catalog User");
         jdbc.update("UPDATE users SET role = ? WHERE id = ?", role, user);
         return "Bearer " + auth.login(email, password);
+    }
+
+    @Test
+    void directRequestsCannotAccessBackendEvenWithUserCredentials() throws Exception {
+        String token = bearerToken("ADMIN");
+        for (String path : new String[]{"/", PRODUCTS, "/api/v1/users/me", ADMIN_PRODUCTS,
+                "/swagger-ui/index.html", "/v3/api-docs", "/api/v1/payments/webhook"}) {
+            mvc.perform(MockMvcRequestBuilders.get(path).header(HttpHeaders.AUTHORIZATION, token)
+                            .header("Origin", "https://febspace.nvcongquyen.tech"))
+                    .andExpect(status().isNotFound()).andExpect(content().string(""));
+        }
+        for (String path : new String[]{"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/oauth/exchange"}) {
+            mvc.perform(MockMvcRequestBuilders.post(path).header("X-FebSpace-Key", "b".repeat(64)))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    void browserCanStartOAuthOnlyForSupportedProviders() throws Exception {
+        for (String provider : new String[]{"google", "github"}) {
+            mvc.perform(MockMvcRequestBuilders.get("/api/v1/auth/oauth/start/" + provider)
+                            .param("challenge", "x".repeat(43)))
+                    .andExpect(status().isFound()).andExpect(redirectedUrl("/oauth2/authorization/" + provider));
+        }
+        mvc.perform(MockMvcRequestBuilders.get("/api/v1/auth/oauth/start/other"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

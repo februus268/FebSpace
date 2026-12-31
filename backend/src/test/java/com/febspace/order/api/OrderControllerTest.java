@@ -3,8 +3,8 @@ package com.febspace.order.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static com.febspace.common.FrontendRequests.get;
+import static com.febspace.common.FrontendRequests.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.febspace.identity.internal.AuthService;

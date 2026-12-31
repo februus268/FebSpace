@@ -4,6 +4,8 @@
 
 Đây là hợp đồng triển khai cho ứng dụng. Tiền là số nguyên VNĐ, thời gian ISO 8601 có múi giờ, ID là UUID. Đường dẫn dưới đây có tiền tố `/api/v1`. Gửi JSON và `Authorization: Bearer <token>` cho các route yêu cầu đăng nhập. Phân trang theo `limit` mặc định 20, tối đa 100 và `offset` mặc định 0.
 
+Các API nghiệp vụ chỉ nhận yêu cầu từ máy chủ Next.js có header `X-FebSpace-Key` hợp lệ. Thiếu hoặc sai khóa sẽ trả 404, kể cả khi có JWT. “Công khai” trong bảng nghĩa là khách chưa đăng nhập có thể dùng qua giao diện. Chỉ các bước chuyển hướng OAuth Google/GitHub và POST webhook PayOS có kiểm tra chữ ký được miễn khóa này.
+
 ## Tài khoản và danh mục
 
 | Phương thức và đường dẫn | Quyền | Hành vi |

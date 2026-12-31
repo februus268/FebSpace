@@ -2,7 +2,7 @@ package com.febspace.order.api;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static com.febspace.common.FrontendRequests.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.febspace.db.LedgerTransactionsQueries;
