@@ -33,6 +33,8 @@ jobs:
         working-directory: frontend
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_BASE_URL: https://api.nvcongquyen.tech/api/v1
+      NEXT_PUBLIC_BACKEND_URL: https://api.nvcongquyen.tech
 
     steps:
       - uses: actions/checkout@v6
