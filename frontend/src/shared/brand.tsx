@@ -16,12 +16,12 @@ export function Logo() {
 export function Footer() {
   return (
     <footer className="row flex-wrap !gap-6 border-t border-line mt-24 pt-10 text-subtle">
-      <Logo />© 2026 FebSpace
+      <Logo />© {new Date().getFullYear()} FebSpace
       <Link className="sm:ml-auto" href="/shop">
         Shop
       </Link>
       <Link href="/track-order">Track an order</Link>
-      <Link href="/policies">Policies & Legal</Link>
+      <Link href="/policies">Policies & legal</Link>
       {email && <a href={"mailto:" + email}>{email}</a>}
     </footer>
   );

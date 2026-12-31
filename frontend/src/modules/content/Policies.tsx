@@ -5,14 +5,14 @@ import { Download, RotateCcw } from "lucide-react";
 export default function Policies() {
   return (
     <>
-      <h1 className="mt-4 mb-7">Policies & Legal</h1>
+      <h1 className="mt-4 mb-7">Policies & legal</h1>
       <div className="grid lg:grid-cols-[320px_1fr] gap-5 items-start">
         <Panel asChild>
           <nav className="p-6 lg:sticky top-5 text-subtle">
             <b className="text-ink">On this page</b>
             {data.map(({ title }, i) => (
               <a
-                className="block py-3 px-4 -mx-3 mt-1 rounded-full hover:bg-blue-50 first-of-type:bg-blue-50 first-of-type:text-brand"
+                className="block py-3 px-4 -mx-3 mt-1 rounded-lg hover:bg-soft"
                 key={title}
                 href={"#section" + (i + 1)}
               >
@@ -20,25 +20,25 @@ export default function Policies() {
               </a>
             ))}
             <div className="border-t border-line mt-4 pt-6">
-              <span className="border border-line rounded-full px-3 py-1.5 note">
-                Last Updated: Dec 2026
+              <span className="note">
+                Updated Dec 2026
               </span>
             </div>
           </nav>
         </Panel>
         <Panel asChild>
-          <article className="p-5 md:px-16 md:py-14 text-[17px] leading-[1.65]">
-            <div className="border border-blue-200 bg-blue-50 p-6 md:p-8 rounded-xl">
+          <article className="p-5 md:px-16 md:py-14 text-base leading-[1.65]">
+            <div className="bg-soft p-4 md:p-8 rounded-xl">
               <h3>The short version</h3>
               <div className="row mt-3">
-                <Download size={17} className="shrink-0 text-brand" />
+                <Download size={16} className="shrink-0 text-brand" />
                 <p>
                   <b>Instant delivery.</b> Your files arrive by email as soon as
                   your payment clears.
                 </p>
               </div>
               <div className="row mt-3">
-                <RotateCcw size={17} className="shrink-0 text-brand" />
+                <RotateCcw size={16} className="shrink-0 text-brand" />
                 <p>
                   <b>No refunds after download.</b> Once you download a file,
                   the purchase is final. If a file is faulty, we fix it or
@@ -50,7 +50,7 @@ export default function Policies() {
               <section
                 key={title}
                 id={"section" + (i + 1)}
-                className="py-14 last:pb-4 border-b last:border-none border-line grid grid-cols-[32px_1fr] sm:grid-cols-[72px_1fr] gap-y-7"
+                className="py-14 last:pb-4 border-b last:border-none border-line grid grid-cols-[32px_minmax(0,1fr)] sm:grid-cols-[72px_1fr] gap-y-7"
               >
                 <span className="text-subtle pt-1">0{i + 1}</span>
                 <div>

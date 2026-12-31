@@ -41,7 +41,7 @@ function Timeline({ order }: { order: Tracking }) {
       <div>
         <div className="row mb-2 flex-wrap">
           <h3>{order.orderCode}</h3>
-          <span className="rounded-full bg-soft px-3 py-1 text-sm">
+          <span className="rounded-md bg-soft px-2 py-1 text-sm">
             {order.refunded ? "Refunded" : statuses[order.status]}
           </span>
         </div>
@@ -121,7 +121,7 @@ function TimelineSkeleton() {
 export default function Tracker({ email, code }: { email: string; code: string }) {
   return (
     <Card className="pad my-5">
-      <QueryForm action="/track-order" label="Track Order" primary
+      <QueryForm action="/track-order" label="Track order" primary
         className="grid md:grid-cols-[1fr_1.4fr_1.4fr_auto] items-end gap-3">
         <div>
           <h3>Track an order</h3>

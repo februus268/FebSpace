@@ -64,7 +64,7 @@ export default async function Orders({
       {orders.slice(0, size).map((order) => (
         <article
           key={order.id}
-          className="grid gap-3 border-t py-5 sm:grid-cols-[minmax(0,1fr)_auto] items-center"
+          className="grid gap-3 border-t py-5 xl:grid-cols-[minmax(0,1fr)_auto] items-center"
         >
           <div className="min-w-0">
             <h3 className="break-words">{order.productTitle}</h3>
@@ -72,8 +72,8 @@ export default async function Orders({
               <Link className="text-brand hover:underline" href={`/track-order?code=${encodeURIComponent(order.orderCode)}`}>{order.orderCode}</Link> · {accountDate.format(new Date(order.createdAt))}
             </p>
           </div>
-          <div className="row flex-wrap gap-3 sm:justify-end">
-            <span className="bg-soft rounded-full px-3 py-1 text-sm">
+          <div className="row flex-wrap gap-3 xl:justify-end">
+            <span className="bg-soft rounded-md px-2 py-1 text-sm">
               {order.refunded ? "Refunded" : statuses[order.status]}
             </span>
             <strong>{order.amount === 0 ? "Free" : currency.format(order.amount)}</strong>

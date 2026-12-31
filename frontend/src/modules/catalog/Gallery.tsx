@@ -30,19 +30,19 @@ export default function Gallery({ item, owned, pending }: { item: Product; owned
       </Panel>
       <Panel asChild>
         <aside className="pad">
-          <div className="note">
+          <div className="category-label note">
             <Link href="/shop">Shop</Link> /{" "}
             <Link href={"/shop?category=" + item.category}>{categories[item.category]}</Link>
           </div>
           <h1 className="mt-3 break-words">{item.title}</h1>
-          <p className="text-subtle text-[17px] leading-7 mt-4 whitespace-pre-wrap break-words">
+          <p className="text-subtle text-base leading-7 mt-4 whitespace-pre-wrap break-words">
             {item.description}
           </p>
-          <dl className="grid grid-cols-2 gap-2 my-6">
+          <dl className="grid grid-cols-2 gap-3 my-6 border-y py-4">
             {[["Downloads", item.downloadCount], ["Last updated", updated]].map(([label, value]) => (
-              <div className="bg-soft rounded-xl py-3 px-4" key={label}>
+              <div className="grid gap-1" key={label}>
                 <dt className="note">{label}</dt>
-                <dd className="font-semibold">{value}</dd>
+                <dd className="font-medium tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
@@ -57,7 +57,7 @@ export default function Gallery({ item, owned, pending }: { item: Product; owned
               </Button>
             ) : (
               <Button asChild variant="default">
-                <Link className="w-full h-[60px] text-lg" href={"/checkout?buy=" + item.id}>
+                <Link className="w-full h-12 text-base" href={"/checkout?buy=" + item.id}>
                   {pending ? "Resume payment" : item.price ? "Buy now" : "Get document"}
                 </Link>
               </Button>

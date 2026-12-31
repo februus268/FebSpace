@@ -30,16 +30,16 @@ export default function Account({
                 key={href}
                 href={href}
                 aria-current={path === href ? "page" : undefined}
-                className="row p-3 rounded-xl text-subtle hover:bg-soft aria-[current=page]:bg-soft aria-[current=page]:text-ink"
+                className="row px-3 py-2.5 rounded-lg text-subtle hover:bg-soft aria-[current=page]:bg-soft aria-[current=page]:text-ink"
               >
-                <Icon size={17} />
+                <Icon size={16} />
                 {label}
               </Link>
             ))}
           </nav>
           <form action={signOut}>
             <SubmitButton variant="ghost" pendingLabel="Signing out…" className="p-3 mt-2 text-subtle">
-              <LogOut size={17} /> Sign out
+              <LogOut size={16} /> Sign out
             </SubmitButton>
           </form>
         </Card>

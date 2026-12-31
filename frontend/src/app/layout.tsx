@@ -2,6 +2,7 @@ import { ToastProvider } from "@/shared/ui/toast";
 import NavigationProgress from "@/shared/ui/navigation-progress";
 import { Suspense } from "react";
 import { getSession } from "@/modules/auth/session";
+import { MotionProvider } from "@/shared/ui/motion-provider";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import Header from "./header";
@@ -20,10 +21,12 @@ export default async function RootLayout({
       <body>
         <Suspense fallback={null}><NavigationProgress /></Suspense>
         <ToastProvider signedIn={signedIn}>
-          <div className="max-w-[1320px] mx-auto px-5 pb-24 has-[[data-standalone]]:pb-0">
-            <Header signedIn={signedIn} />
-            <main>{children}</main>
-          </div>
+          <MotionProvider>
+            <div className="max-w-[1320px] mx-auto px-5 pb-24 has-[[data-standalone]]:pb-0">
+              <Header signedIn={signedIn} />
+              <main>{children}</main>
+            </div>
+          </MotionProvider>
         </ToastProvider>
       </body>
     </html>

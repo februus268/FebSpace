@@ -9,7 +9,7 @@ import { loginIntent } from "./destination";
 
 
 const field =
-  "h-[50px] border rounded-xl px-4 text-[17px] block w-full tracking-[-.14px] placeholder:text-subtle focus:border-brand";
+  "h-12 border rounded-xl px-4 text-base block w-full placeholder:text-subtle focus:border-brand";
 export default function AuthForm({ register }: { register: boolean }) {
   const [visible, setVisible] = useState(false),
     [next, setNext] = useState(""),
@@ -38,7 +38,7 @@ export default function AuthForm({ register }: { register: boolean }) {
       <h1 className="sm:text-[38px] leading-[1.2]">
         {register ? "Create your account" : "Log in"}
       </h1>
-      <p className="mt-[6px] text-[17px] font-normal leading-6 tracking-[-.14px] text-subtle">
+      <p className="mt-2 text-base font-normal leading-6 text-subtle">
         {register ? "Already have one? " : "New to FebSpace? "}
         <Link
           className="text-brand font-medium hover:underline"
@@ -49,7 +49,7 @@ export default function AuthForm({ register }: { register: boolean }) {
       </p>
       <div className="grid grid-cols-2 gap-3 mt-8">
         {["Google", "GitHub"].map((name) => (
-          <Button key={name} asChild className="h-[50px] gap-2.5">
+          <Button key={name} asChild className="h-12 gap-2 px-2">
             <a href={`/auth/start?provider=${name.toLowerCase()}${next ? "&" + next : ""}`}>
               <Image
                 src={"/art/" + name.toLowerCase() + ".svg"}
@@ -62,10 +62,10 @@ export default function AuthForm({ register }: { register: boolean }) {
           </Button>
         ))}
       </div>
-      <div className="flex items-center gap-4 h-[65px] text-[13px] text-subtle font-normal before:flex-1 before:border-t before:border-line after:flex-1 after:border-t after:border-line">
+      <div className="flex items-center gap-4 h-16 text-[13px] text-subtle font-normal before:flex-1 before:border-t before:border-line after:flex-1 after:border-t after:border-line">
         or use your email
       </div>
-      <div className="grid gap-[18px]">
+      <div className="grid gap-5">
         {register && (
           <label className="grid gap-2">
             Full name
@@ -91,7 +91,7 @@ export default function AuthForm({ register }: { register: boolean }) {
             inputMode="email"
           />
           {register && (
-            <span className="note leading-[17px] font-normal">
+            <span className="note leading-5 font-normal">
               We’ll send your verification link and receipts here.
             </span>
           )}
@@ -117,14 +117,14 @@ export default function AuthForm({ register }: { register: boolean }) {
               type="button"
               aria-label={visible ? "Hide password" : "Show password"}
               aria-pressed={visible}
-              className="absolute top-0 right-0 size-[50px] grid place-items-center text-subtle"
+              className="absolute top-0 right-0 size-12 grid place-items-center text-subtle"
               onClick={() => setVisible(!visible)}
             >
               {visible ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
           {register && (
-            <p className="note leading-[17px] font-normal mt-2">
+            <p className="note leading-5 font-normal mt-2">
               At least 12 characters. A short sentence works well.
             </p>
           )}
@@ -153,13 +153,13 @@ export default function AuthForm({ register }: { register: boolean }) {
         variant="default"
         type="submit"
         loading={busy}
-        className="mt-[26px] text-base font-semibold w-full h-[54px]"
+        className="mt-6 text-base font-semibold w-full h-12"
       >
-        {busy ? "Please wait…" : register ? "Create Account" : "Log In"}
+        {busy ? "Please wait…" : register ? "Create account" : "Log in"}
       </Button>
       {!register && <Link className="block text-center mt-4 text-brand" href="/resend-verification">Resend verification email</Link>}
       {register && (
-        <p className="text-[13px] text-subtle text-center font-normal mt-3.5 leading-5">
+        <p className="text-[13px] text-subtle text-center font-normal mt-4 leading-5">
           By creating an account you accept the{" "}
           <Link className="text-ink font-medium" href="/policies#section1">
             Terms of Service

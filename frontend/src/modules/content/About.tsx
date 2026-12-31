@@ -6,7 +6,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { useEffect, useState, type FormEvent } from "react";
 import { supportMailto, topics, validateContact, type Contact } from "./contact";
-import { ArrowRight, ArrowUpRight, Copy, Clock } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Copy, Mail } from "lucide-react";
 import Link from "next/link";
 import { Footer, email } from "@/shared/brand";
 const questions = [
@@ -74,7 +74,7 @@ export default function About({ published }: { published: number | null }) {
     <>
       <div className="grid lg:grid-cols-[824fr_436fr] gap-5 mt-4">
         <Panel asChild>
-          <article className="p-[7px]">
+          <article className="p-2">
             <img
               src="/art/about-0.svg?v=2"
               alt="A collection of templates and notes by Februus"
@@ -82,10 +82,9 @@ export default function About({ published }: { published: number | null }) {
             />
             <div className="p-4 sm:p-8">
               <h1 className="sm:text-[44px] max-w-[640px]">
-                Documents I made because
-                <br /> I needed them first
+                Why I started FebSpace
               </h1>
-              <div className="mt-6 mb-8 space-y-4 text-[17px] leading-[29px] text-subtle max-w-[670px]">
+              <div className="mt-6 mb-8 space-y-4 text-base leading-7 text-subtle max-w-[670px]">
                 <p>
                   FebSpace began as a folder of study notes and templates I kept
                   for myself. Friends asked for copies, so I cleaned them up and
@@ -99,9 +98,9 @@ export default function About({ published }: { published: number | null }) {
               </div>
               <div className="grid sm:grid-cols-3 gap-4 border-t border-line pt-6">
                 {[
-                  [published ?? "—", published === 1 ? "Document Published" : "Documents Published"],
-                  ["100%", "Automated Email Delivery"],
-                  ["Free", "Lifetime Updates ($0)"],
+                  [published ?? "—", published === 1 ? "Document published" : "Documents published"],
+                  ["100%", "Automated email delivery"],
+                  ["Free", "Lifetime updates"],
                 ].map(([value, label]) => (
                   <div key={label}>
                     <strong className="block text-3xl mb-1">{value}</strong>
@@ -115,15 +114,15 @@ export default function About({ published }: { published: number | null }) {
         <div className="grid gap-5">
           <Panel asChild>
             <section className="pad">
-              <div className="between">
+              <div className="between flex-wrap">
                 <h3>Get in touch</h3>
-                <span className="row rounded-full px-4 border min-h-8 note">
-                  <Clock size={14} className="text-brand" />
-                  Reply in &lt; 24h
+                <span className="row note">
+                  <Mail size={16} />
+                  Email support
                 </span>
               </div>
               {email ? (
-                <div className="between gap-2 border border-line rounded-3xl pl-4 p-1.5 my-3">
+                <div className="between gap-2 border border-line rounded-2xl pl-3 p-2 my-3">
                   <a className="min-w-0 break-all" href={"mailto:" + email}>{email}</a>
                   <Button
                     className="!bg-soft shrink-0"
@@ -137,7 +136,7 @@ export default function About({ published }: { published: number | null }) {
                       }
                     }}
                   >
-                    <Copy size={14} />
+                    <Copy size={16} />
                     <span aria-live="polite">{copied ? "Copied!" : "Copy"}</span>
                   </Button>
                 </div>
@@ -146,11 +145,11 @@ export default function About({ published }: { published: number | null }) {
                 {["GitHub", "LinkedIn"].map((name) => (
                   <Button asChild key={name}>
                     <a
-                      className="flex-1 !justify-between"
+                      className="flex-1 !justify-between max-sm:px-2"
                       href={"https://" + name.toLowerCase() + ".com/"}
                     >
                       {name}
-                      <ArrowUpRight size={14} />
+                      <ArrowUpRight size={16} />
                     </a>
                   </Button>
                 ))}
@@ -164,7 +163,7 @@ export default function About({ published }: { published: number | null }) {
                 <Link
                   href={url}
                   key={q}
-                  className="between border-t border-line py-[17px]"
+                  className="between border-t border-line py-4"
                 >
                   <div>
                     {q}
@@ -178,14 +177,14 @@ export default function About({ published }: { published: number | null }) {
         </div>
       </div>
       <Panel asChild>
-        <section className="grid lg:grid-cols-[320px_1fr] gap-8 mt-5 px-5 sm:px-10 py-12">
+        <section className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-8 mt-5 p-5 sm:p-10">
           <div>
             <h2>Send a message</h2>
-            <p className="text-subtle mt-4 text-[17px] max-w-[265px]">
-              I read every message myself and answer by email.
+            <p className="text-subtle mt-4 text-base max-w-[265px]">
+              This form opens a draft in your email app. Send it there and I’ll reply by email.
             </p>
           </div>
-          <form className="grid gap-6" noValidate onSubmit={send}>
+          <form className="grid min-w-0 gap-6" noValidate onSubmit={send}>
             <div className="grid sm:grid-cols-2 gap-4">
               <label>
                 Name
@@ -224,7 +223,7 @@ export default function About({ published }: { published: number | null }) {
             </label>
             <div className="between flex-wrap gap-3">
               <span className="note">Your email is used only to reply to you.</span>
-              <Button type="submit" disabled={!email} variant="default">Send Message</Button>
+              <Button type="submit" disabled={!email} variant="default">Send message</Button>
             </div>
             {prepared && (
               <p className="rounded-xl bg-soft p-4" role="status">

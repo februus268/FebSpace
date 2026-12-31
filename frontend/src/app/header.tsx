@@ -21,6 +21,10 @@ import { useState, useEffect } from "react";
 import { LoadingStatus, Skeleton } from "@/shared/ui/skeleton";
 import { Logo } from "@/shared/brand";
 export default function Header({ signedIn }: { signedIn: boolean }) {
+  const [shortcut, setShortcut] = useState("Ctrl K");
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut("⌘ K");
+  }, []);
   const accountUrl = signedIn ? "/account" : "/login";
   const path = usePathname(),
     router = useRouter(),
@@ -76,16 +80,7 @@ export default function Header({ signedIn }: { signedIn: boolean }) {
     );
   const auth = path === "/login" || path === "/register";
   return (
-    <header
-      className={
-        "row flex-wrap py-5 mb-1 sm:py-[22px] sm:mb-0 " +
-        (path === "/shop"
-          ? "max-w-[1248px] mx-auto"
-          : auth
-            ? "sm:py-[23px] gap-3"
-            : "")
-      }
-    >
+    <header className="store-header row flex-wrap gap-2 py-3 md:py-5">
       <Logo />
       {path === "/checkout" ? (
         <Link href="/shop" className="row ml-auto h-11">
@@ -94,9 +89,7 @@ export default function Header({ signedIn }: { signedIn: boolean }) {
         </Link>
       ) : (
         <>
-          <nav
-            className={`row order-last w-full justify-between md:order-none md:w-auto md:gap-7 font-medium text-subtle ${auth ? "md:ml-9" : "md:ml-6"}`}
-          >
+          <nav aria-label="Main" className="row order-last w-full justify-between md:order-none md:w-auto md:gap-6 md:ml-6 font-medium text-subtle">
             {[
               ["Shop", "/shop"],
               ["Templates", "/shop?category=TEMPLATE"],
@@ -106,35 +99,25 @@ export default function Header({ signedIn }: { signedIn: boolean }) {
               <Link
                 key={url}
                 href={url}
-                className={
-                  ((path === "/about" && name === "About") ||
-                    (path === "/shop" && name === "Shop"))
-                    ? "text-ink"
-                    : ""
-                }
+                aria-current={path === url ? "page" : undefined}
+                className="aria-[current=page]:text-ink"
               >
                 {name}
               </Link>
             ))}
           </nav>
           <Button
-            className={
-              "ml-auto w-11 !px-0 lg:!pl-4 lg:!pr-2 " +
-              (auth ? "h-[42px] " : "h-11 ") +
-              (path === "/shop" ? "lg:w-[284px] lg:text-base" : "lg:w-[234px]")
-            }
+            className="ml-auto size-11 !px-0 lg:w-60 lg:!pl-4 lg:!pr-2"
             aria-label="Search"
             onClick={() => setOpenSearch(true)}
           >
-            <Search size={17} />
+            <Search size={18} />
             <span className="hidden lg:block mr-auto text-subtle font-normal">
               Search
             </span>
-            <span className="note hidden lg:block rounded-full bg-soft px-2 py-1">
-              Cmd+K
-            </span>
+            <kbd className="hidden lg:block rounded-md border bg-soft px-2 py-1 font-sans text-xs text-subtle">{shortcut}</kbd>
           </Button>
-          <Button asChild className={auth ? "size-[42px] !p-0" : "size-11 !p-0"}>
+          <Button asChild className="size-11 !p-0">
             <Link href="/account/orders" aria-label="My orders" title="My orders"
               aria-current={path === "/account/orders" ? "page" : undefined}>
               <Inbox size={18} />

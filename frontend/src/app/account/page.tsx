@@ -31,7 +31,7 @@ export default async function Profile() {
       <Card className="pad">
         <div className="between flex-wrap gap-3">
           <h2>Profile</h2>
-          <span className="rounded-full bg-soft px-3 py-1 text-sm">
+          <span className="rounded-md bg-soft px-2 py-1 text-sm">
             {profile.role === "ADMIN" ? "Administrator" : "Customer"}
           </span>
         </div>

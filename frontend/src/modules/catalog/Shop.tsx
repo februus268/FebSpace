@@ -9,6 +9,7 @@ import { Card } from "./Card";
 import Filters, { prices, shopUrl, sorts } from "./Filters";
 import { categories } from "./data";
 import { listProducts } from "./products";
+import { MotionReveal } from "@/shared/ui/motion-reveal";
 
 const size = 12;
 
@@ -31,9 +32,9 @@ export default async function Shop({
   const page = Number.isInteger(n) && n > 0 && (n - 1) * size <= 2147483647 ? n : 1;
   const filtered = filters.q || filters.price || filters.category;
   return (
-    <div className="max-w-[1248px] mx-auto pt-5">
+    <div className="pt-4">
       <div className="between flex-wrap gap-5 mb-6">
-        <h1 className="sm:text-[52px] tracking-[-.045em]">
+        <h1 className="sm:text-[44px] tracking-[-.035em]">
           {categories[filters.category as keyof typeof categories] || "All documents"}
         </h1>
         <QueryForm action="/shop" label="Search" className="row w-full sm:w-auto" key={filters.q}>
@@ -42,16 +43,18 @@ export default async function Shop({
           )}
           <input type="search" name="q" maxLength={255} defaultValue={filters.q}
             aria-label="Search documents" placeholder="Search documents"
-            className="min-w-0 flex-1 bg-white rounded-full px-4 h-11 border" />
+            className="min-w-0 flex-1 bg-white rounded-[10px] px-4 h-11 border" />
         </QueryForm>
       </div>
       <div className="grid lg:grid-cols-[240px_minmax(0,1fr)] gap-5 items-start">
-        <div className="hidden lg:block"><Filters filters={filters} /></div>
+        <div className="hidden lg:block">
+          <Filters filters={filters} />
+        </div>
         <MobileFilters count={[filters.category, filters.price, filters.sort !== "newest"].filter(Boolean).length}>
           <Filters filters={filters} />
         </MobileFilters>
-        <div>
-          {filtered && <Link className="inline-block mb-4 text-brand" href="/shop">Clear filters ×</Link>}
+        <div className="min-w-0">
+          {filtered && <Link className="inline-block mb-4 text-brand" href="/shop">Clear filters</Link>}
           <Suspense key={shopUrl(filters, page)} fallback={<ProductGridSkeleton />}>
             <Results filters={filters} page={page} />
           </Suspense>
@@ -70,15 +73,17 @@ async function Results({ filters, page }: { filters: Parameters<typeof shopUrl>[
     <>
       {!items.length && (
         <StatePanel type={filtered ? "search" : "empty"}
-          title={page > 1 ? "No more documents." : filtered ? "No documents match your filters." : "No documents have been published yet."}
+          title={page > 1 ? "No more documents" : filtered ? "No matching documents" : "No documents yet"}
           description={page > 1 ? "Return to the first page to start over." : filtered
             ? "Try a different keyword or remove some filters." : "Check back soon for new documents."}
           href={page > 1 ? shopUrl(filters) : filtered ? "/shop" : "/"}
           label={page > 1 ? "First page" : filtered ? "View all documents" : "Back to home"} />
       )}
-      <div className="grid min-[370px]:grid-cols-2 xl:grid-cols-3 gap-5">
-        {items.slice(0, size).map(item => <Card key={item.id} item={item} />)}
-      </div>
+      {items.length > 0 && (
+        <MotionReveal className="shop-grid">
+          {items.slice(0, size).map(item => <Card key={item.id} item={item} />)}
+        </MotionReveal>
+      )}
       {(page > 1 || items.length > size) && (
         <nav className="row mt-8 justify-center" aria-label="Catalog pages">
           {page > 1 && <Button asChild><Link href={shopUrl(filters, page - 1)}>Previous</Link></Button>}

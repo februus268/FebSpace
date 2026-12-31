@@ -11,7 +11,7 @@ export default function MobileFilters({ children, count }: { children: React.Rea
     <div className="lg:hidden">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button className="w-full bg-white"><SlidersHorizontal size={16} />Filters &amp; sort{count > 0 && " (" + count + ")"}</Button>
+          <Button className="w-full rounded-[10px] bg-white"><SlidersHorizontal size={16} />Filters &amp; sort{count > 0 && " (" + count + ")"}</Button>
         </DialogTrigger>
         <DialogContent className="filter-drawer top-auto bottom-0 translate-y-0 max-w-full rounded-b-none pb-[max(24px,env(safe-area-inset-bottom))]">
           <DialogTitle>Filters &amp; sort</DialogTitle>

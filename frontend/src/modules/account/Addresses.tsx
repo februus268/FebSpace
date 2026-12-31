@@ -45,7 +45,7 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
             className="row shrink-0"
             onClick={() => open(-1)}
           >
-            <Plus size={17} />
+            <Plus size={16} />
             Add address
           </button>
         </div>

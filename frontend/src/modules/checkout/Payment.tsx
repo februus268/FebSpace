@@ -93,7 +93,7 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
           <CheckCircle size={46} className="confirmed text-emerald-600" />
           <h2>{order.amount ? "Payment confirmed" : "Document ready"}</h2>
           <Button variant="default" asChild>
-            <a href={`/account/orders/${order.id}/download`} download><Download size={17} /> Download</a>
+            <a href={`/account/orders/${order.id}/download`} download><Download size={16} /> Download</a>
           </Button>
         </>
       ) : order.refunded ? <h2>Payment refunded</h2> : !pending ? (
