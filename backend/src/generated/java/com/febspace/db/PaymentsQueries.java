@@ -23,6 +23,9 @@ public class PaymentsQueries {
         this.conn = conn;
     }
 
+    private static @Nullable Long getLong(@NonNull ResultSet rs, int col) throws SQLException {
+        var colVal = rs.getLong(col); return rs.wasNull() ? null : colVal;
+    }
 
     private static final String createPayment = """
         -- name: CreatePayment :one
@@ -70,6 +73,46 @@ public class PaymentsQueries {
             results.getString(7),
             results.getObject(8, OffsetDateTime.class),
             results.getObject(9, OffsetDateTime.class)
+        );
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
+    private static final String getOrderPayment = """
+        -- name: GetOrderPayment :one
+        SELECT p.id, p.payos_order_code, p.status, l.checkout_url, l.qr_code
+        FROM payments p LEFT JOIN payment_links l ON l.payment_id = p.id
+        WHERE p.order_id = ?
+        """;
+
+    public record GetOrderPaymentRow(
+        @NonNull UUID id,
+        long payosOrderCode,
+        @NonNull String status,
+        @Nullable String checkoutUrl,
+        @Nullable String qrCode
+    ) {}
+
+    public Optional<GetOrderPaymentRow> getOrderPayment(
+        @NonNull UUID orderId
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(getOrderPayment);
+        stmt.setObject(1, orderId);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = new GetOrderPaymentRow(
+            results.getObject(1, UUID.class),
+            results.getLong(2),
+            results.getString(3),
+            results.getString(4),
+            results.getString(5)
         );
         if (results.next()) {
             throw new SQLException("expected one row in result set, but got many");
@@ -229,5 +272,47 @@ public class PaymentsQueries {
         }
 
         return Optional.of(ret);
+    }
+
+    private static final String nextPayosOrderCode = """
+        -- name: NextPayosOrderCode :one
+        SELECT nextval('payos_order_codes')::bigint AS next_code
+        """;
+
+    public Optional<Long> nextPayosOrderCode() throws SQLException {
+        var stmt = conn.prepareStatement(nextPayosOrderCode);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = results.getLong(1);
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
+    private static final String savePaymentLink = """
+        -- name: SavePaymentLink :exec
+        INSERT INTO payment_links (payment_id, checkout_url, qr_code)
+        VALUES (?, ?, ?)
+        ON CONFLICT (payment_id) DO UPDATE SET qr_code = excluded.qr_code
+        WHERE payment_links.qr_code IS NULL AND payment_links.checkout_url = excluded.checkout_url
+        """;
+
+    public void savePaymentLink(
+        @NonNull UUID paymentId,
+        @NonNull String checkoutUrl,
+        @Nullable String qrCode
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(savePaymentLink);
+        stmt.setObject(1, paymentId);
+        stmt.setString(2, checkoutUrl);
+        stmt.setString(3, qrCode);
+
+        stmt.execute();
     }
 }

@@ -23,6 +23,9 @@ public class UsersQueries {
         this.conn = conn;
     }
 
+    private static @Nullable Long getLong(@NonNull ResultSet rs, int col) throws SQLException {
+        var colVal = rs.getLong(col); return rs.wasNull() ? null : colVal;
+    }
 
     private static final String createUser = """
         -- name: CreateUser :one
@@ -43,7 +46,7 @@ public class UsersQueries {
 
     public Optional<CreateUserRow> createUser(
         @NonNull String email,
-        @NonNull String passwordHash,
+        @Nullable String passwordHash,
         @NonNull String fullName
     ) throws SQLException {
         var stmt = conn.prepareStatement(createUser);
@@ -74,18 +77,21 @@ public class UsersQueries {
 
     private static final String getUserByEmail = """
         -- name: GetUserByEmail :one
-        SELECT id, email, password_hash, full_name, role, status, created_at, updated_at FROM users WHERE email = lower(btrim(?::text))
+        SELECT id, email, password_hash, full_name, role, status, created_at, updated_at, provider, provider_id, avatar_url FROM users WHERE email = lower(btrim(?::text))
         """;
 
     public record GetUserByEmailRow(
         @NonNull UUID id,
         @NonNull String email,
-        @NonNull String passwordHash,
+        @Nullable String passwordHash,
         @NonNull String fullName,
         @NonNull String role,
         @NonNull String status,
         @NonNull OffsetDateTime createdAt,
-        @NonNull OffsetDateTime updatedAt
+        @NonNull OffsetDateTime updatedAt,
+        @NonNull String provider,
+        @Nullable String providerId,
+        @Nullable String avatarUrl
     ) {}
 
     public Optional<GetUserByEmailRow> getUserByEmail(
@@ -107,7 +113,10 @@ public class UsersQueries {
             results.getString(5),
             results.getString(6),
             results.getObject(7, OffsetDateTime.class),
-            results.getObject(8, OffsetDateTime.class)
+            results.getObject(8, OffsetDateTime.class),
+            results.getString(9),
+            results.getString(10),
+            results.getString(11)
         );
         if (results.next()) {
             throw new SQLException("expected one row in result set, but got many");
@@ -118,7 +127,7 @@ public class UsersQueries {
 
     private static final String getUserById = """
         -- name: GetUserById :one
-        SELECT id, email, full_name, role, status, created_at, updated_at
+        SELECT id, email, full_name, role, status, created_at, updated_at, provider
         FROM users WHERE id = ?
         """;
 
@@ -129,7 +138,8 @@ public class UsersQueries {
         @NonNull String role,
         @NonNull String status,
         @NonNull OffsetDateTime createdAt,
-        @NonNull OffsetDateTime updatedAt
+        @NonNull OffsetDateTime updatedAt,
+        @NonNull String provider
     ) {}
 
     public Optional<GetUserByIdRow> getUserById(
@@ -150,7 +160,78 @@ public class UsersQueries {
             results.getString(4),
             results.getString(5),
             results.getObject(6, OffsetDateTime.class),
-            results.getObject(7, OffsetDateTime.class)
+            results.getObject(7, OffsetDateTime.class),
+            results.getString(8)
+        );
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
+    private static final String upsertOauthUser = """
+        -- name: UpsertOAuthUser :one
+        INSERT INTO users (email, password_hash, full_name, provider, provider_id, avatar_url)
+        VALUES (
+            lower(btrim(?::text)),
+            NULL,
+            ?,
+            ?,
+            ?,
+            ?
+        )
+        ON CONFLICT (provider, provider_id) DO UPDATE
+        SET email = EXCLUDED.email,
+            full_name = EXCLUDED.full_name,
+            avatar_url = EXCLUDED.avatar_url,
+            updated_at = now()
+        RETURNING id, email, full_name, role, status, provider, provider_id, avatar_url, created_at, updated_at
+        """;
+
+    public record UpsertOauthUserRow(
+        @NonNull UUID id,
+        @NonNull String email,
+        @NonNull String fullName,
+        @NonNull String role,
+        @NonNull String status,
+        @NonNull String provider,
+        @Nullable String providerId,
+        @Nullable String avatarUrl,
+        @NonNull OffsetDateTime createdAt,
+        @NonNull OffsetDateTime updatedAt
+    ) {}
+
+    public Optional<UpsertOauthUserRow> upsertOauthUser(
+        @NonNull String email,
+        @NonNull String fullName,
+        @NonNull String provider,
+        @Nullable String providerId,
+        @Nullable String avatarUrl
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(upsertOauthUser);
+        stmt.setString(1, email);
+        stmt.setString(2, fullName);
+        stmt.setString(3, provider);
+        stmt.setString(4, providerId);
+        stmt.setString(5, avatarUrl);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = new UpsertOauthUserRow(
+            results.getObject(1, UUID.class),
+            results.getString(2),
+            results.getString(3),
+            results.getString(4),
+            results.getString(5),
+            results.getString(6),
+            results.getString(7),
+            results.getString(8),
+            results.getObject(9, OffsetDateTime.class),
+            results.getObject(10, OffsetDateTime.class)
         );
         if (results.next()) {
             throw new SQLException("expected one row in result set, but got many");

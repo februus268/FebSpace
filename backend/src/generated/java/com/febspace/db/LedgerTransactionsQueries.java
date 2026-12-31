@@ -25,6 +25,9 @@ public class LedgerTransactionsQueries {
         this.conn = conn;
     }
 
+    private static @Nullable Long getLong(@NonNull ResultSet rs, int col) throws SQLException {
+        var colVal = rs.getLong(col); return rs.wasNull() ? null : colVal;
+    }
 
     private static final String createLedgerEntry = """
         -- name: CreateLedgerEntry :one

@@ -3,8 +3,8 @@ import { Button } from "@/shared/ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card } from "./Card";
-import { categories, products, bundle } from "./data";
-import { Countdown } from "./Countdown";
+import { categories, money, productUrl } from "./data";
+import { listProducts } from "./products";
 function Section({ title, link }: { title: string; link: string }) {
   return (
     <div className="between mt-20 mb-7">
@@ -16,7 +16,11 @@ function Section({ title, link }: { title: string; link: string }) {
     </div>
   );
 }
-export default function Home() {
+export default async function Home() {
+  const [products, popular] = await Promise.all([
+    listProducts({ limit: "8" }).catch(() => null),
+    listProducts({ limit: "4", sort: "popular" }).catch(() => null),
+  ]);
   return (
     <>
       <div className="grid lg:grid-cols-[1.1fr_0.7fr] xl:grid-cols-[846fr_414fr] gap-5">
@@ -49,86 +53,37 @@ export default function Home() {
             />
           </section>
         </Panel>
-        <div className="grid gap-5">
-          <Panel asChild>
-            <section className="p-6 xl:p-7 flex flex-col justify-between gap-6">
-              <div>
-                <div className="between">
-                  <h3>The semester bundle</h3>
-                  <span className="text-brand">Save 40%</span>
+        <Panel asChild>
+          <section className="p-7 flex flex-col gap-5">
+            <h2>Most downloaded</h2>
+            {popular?.map((item) => (
+              <Link key={item.id} href={productUrl(item.slug)}
+                className="between gap-3 border-t pt-5 hover:text-brand">
+                <div className="min-w-0">
+                  <p className="note mb-1">{categories[item.category]}</p>
+                  <h3 className="line-clamp-2 break-words">{item.title}</h3>
                 </div>
-                <p className="note max-w-[285px] mt-1">
-                  Six templates: notes, planner, resume, thesis, invoice and
-                  habit tracker.
-                </p>
-              </div>
-              <Countdown />
-              <div className="between flex-wrap">
-                <div className="row">
-                  <strong className="large">$30.00</strong>
-                  <s className="text-subtle text-lg mt-4">$50.00</s>
-                </div>
-                <Button asChild variant="secondary">
-                  <Link
-                    href={"/checkout?buy=" + bundle.id}
-                    className="!min-h-11 !px-5"
-                  >
-                    Get bundle
-                  </Link>
-                </Button>
-              </div>
-            </section>
-          </Panel>
-          <Panel asChild>
-            <section className="p-7 flex flex-col justify-between gap-6">
-              <div className="between font-medium">
-                Downloads this week
-                <span className="note">
-                  <span className="text-brand">●</span> Live
-                </span>
-              </div>
-              <div className="between !items-end">
-                <strong className="large">1,284</strong>
-                <div className="flex items-end gap-1.5 w-1/2">
-                  {[38, 45, 42, 51, 54, 49, 63].map((height, i) => (
-                    <div
-                      key={i}
-                      style={{ height }}
-                      className={
-                        "rounded-t flex-1 " + (i === 6 ? "bg-brand" : "bg-line")
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="between border-t border-line pt-4">
-                {["documents", "avg rating", "countries"].map((s, i) => (
-                  <div key={s}>
-                    <b className="text-lg">{[64, 4.9, 37][i]}</b>
-                    <p className="note">{s}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </Panel>
-        </div>
+                <strong className="shrink-0">{money(item.price)}</strong>
+              </Link>
+            ))}
+            {!popular?.length && <p className="note">{popular
+              ? "No documents have been published yet."
+              : "Documents are temporarily unavailable."}</p>}
+            <Button asChild className="mt-auto">
+              <Link href="/shop">View all documents <ArrowRight size={16} /></Link>
+            </Button>
+          </section>
+        </Panel>
       </div>
       <Section title="Shop by category" link="All categories" />
       <div className="grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.7fr_1fr] gap-5">
-        {categories.slice(1).map((name, i) => (
+        {Object.entries(categories).map(([code, name], i) => (
           <Panel asChild key={name}>
             <Link
-              href={"/shop?category=" + (i + 1)}
+              href={"/shop?category=" + code}
               className="p-6 relative overflow-hidden h-[300px]"
             >
               <h3>{name}</h3>
-              <p className="note">
-                {
-                  ["22 documents", "12 documents", "18 templates", "12 files"][
-                    i
-                  ]
-                }
-              </p>
               <img
                 alt=""
                 className="absolute top-28 left-[14%] max-w-none shadow-lg"
@@ -139,12 +94,14 @@ export default function Home() {
           </Panel>
         ))}
       </div>
-      <Section title="Bestselling documents" link="All 64 documents" />
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {products.slice(0, 8).map((item) => (
-          <Card key={item.id} item={item} home />
-        ))}
-      </div>
+      {!!products?.length && (
+        <>
+          <Section title="Latest documents" link="View all" />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {products.map(item => <Card key={item.id} item={item} />)}
+          </div>
+        </>
+      )}
     </>
   );
 }

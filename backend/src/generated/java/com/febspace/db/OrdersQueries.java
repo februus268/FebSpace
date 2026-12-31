@@ -25,6 +25,9 @@ public class OrdersQueries {
         this.conn = conn;
     }
 
+    private static @Nullable Long getLong(@NonNull ResultSet rs, int col) throws SQLException {
+        var colVal = rs.getLong(col); return rs.wasNull() ? null : colVal;
+    }
 
     private static final String cancelExpiredOrders = """
         -- name: CancelExpiredOrders :many
@@ -54,13 +57,49 @@ public class OrdersQueries {
         return retList;
     }
 
+    private static final String cancelUnpaidOrder = """
+        -- name: CancelUnpaidOrder :one
+        WITH cancelled AS (
+            UPDATE orders o SET status = 'CANCELLED'
+            WHERE o.id = ? AND o.user_id = ? AND o.status = 'PENDING'
+              AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.status = 'SUCCEEDED')
+            RETURNING o.id
+        ), failed AS (
+            UPDATE payments p SET status = 'FAILED' FROM cancelled c
+            WHERE p.order_id = c.id AND p.status = 'PENDING'
+            RETURNING p.order_id
+        )
+        SELECT id FROM cancelled
+        """;
+
+    public Optional<UUID> cancelUnpaidOrder(
+        @NonNull UUID orderId,
+        @NonNull UUID userId
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(cancelUnpaidOrder);
+        stmt.setObject(1, orderId);
+        stmt.setObject(2, userId);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = results.getObject(1, UUID.class);
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
     private static final String completeOrder = """
         -- name: CompleteOrder :one
         UPDATE orders o SET status = 'COMPLETED', completed_at = now()
         FROM payments p
         WHERE o.id = ? AND o.status = 'PENDING'
           AND p.order_id = o.id AND p.status = 'SUCCEEDED' AND p.paid_at < o.expires_at
-        RETURNING o.id, o.order_code, o.user_id, o.product_id, o.amount, o.status, o.expires_at, o.completed_at, o.created_at
+        RETURNING o.id, o.order_code, o.user_id, o.product_id, o.amount, o.status, o.expires_at, o.completed_at, o.created_at, o.delivered_at
         """;
 
     public record CompleteOrderRow(
@@ -72,7 +111,8 @@ public class OrdersQueries {
         @NonNull String status,
         @Nullable OffsetDateTime expiresAt,
         @Nullable OffsetDateTime completedAt,
-        @NonNull OffsetDateTime createdAt
+        @NonNull OffsetDateTime createdAt,
+        @Nullable OffsetDateTime deliveredAt
     ) {}
 
     public Optional<CompleteOrderRow> completeOrder(
@@ -95,7 +135,8 @@ public class OrdersQueries {
             results.getString(6),
             results.getObject(7, OffsetDateTime.class),
             results.getObject(8, OffsetDateTime.class),
-            results.getObject(9, OffsetDateTime.class)
+            results.getObject(9, OffsetDateTime.class),
+            results.getObject(10, OffsetDateTime.class)
         );
         if (results.next()) {
             throw new SQLException("expected one row in result set, but got many");
@@ -115,7 +156,7 @@ public class OrdersQueries {
         WHERE u.id = ? AND u.status = 'ACTIVE'
           AND p.id = ? AND p.status = 'PUBLISHED'
         ON CONFLICT (user_id, product_id) WHERE status IN ('PENDING', 'COMPLETED') DO NOTHING
-        RETURNING id, order_code, user_id, product_id, amount, status, expires_at, completed_at, created_at
+        RETURNING id, order_code, user_id, product_id, amount, status, expires_at, completed_at, created_at, delivered_at
         """;
 
     public record CreateOrderRow(
@@ -127,7 +168,8 @@ public class OrdersQueries {
         @NonNull String status,
         @Nullable OffsetDateTime expiresAt,
         @Nullable OffsetDateTime completedAt,
-        @NonNull OffsetDateTime createdAt
+        @NonNull OffsetDateTime createdAt,
+        @Nullable OffsetDateTime deliveredAt
     ) {}
 
     public Optional<CreateOrderRow> createOrder(
@@ -154,7 +196,8 @@ public class OrdersQueries {
             results.getString(6),
             results.getObject(7, OffsetDateTime.class),
             results.getObject(8, OffsetDateTime.class),
-            results.getObject(9, OffsetDateTime.class)
+            results.getObject(9, OffsetDateTime.class),
+            results.getObject(10, OffsetDateTime.class)
         );
         if (results.next()) {
             throw new SQLException("expected one row in result set, but got many");
@@ -165,7 +208,7 @@ public class OrdersQueries {
 
     private static final String getCompletedOrderByUserAndProduct = """
         -- name: GetCompletedOrderByUserAndProduct :one
-        SELECT o.id, o.order_code, o.user_id, o.product_id, o.amount, o.status, o.expires_at, o.completed_at, o.created_at FROM orders o JOIN users u ON u.id = o.user_id
+        SELECT o.id, o.order_code, o.user_id, o.product_id, o.amount, o.status, o.expires_at, o.completed_at, o.created_at, o.delivered_at FROM orders o JOIN users u ON u.id = o.user_id
         WHERE o.user_id = ? AND o.product_id = ? AND o.status = 'COMPLETED' AND u.status = 'ACTIVE'
           AND NOT EXISTS (SELECT 1 FROM ledger_transactions l WHERE l.order_id = o.id AND l.entry_type = 'REFUND')
         """;
@@ -179,7 +222,8 @@ public class OrdersQueries {
         @NonNull String status,
         @Nullable OffsetDateTime expiresAt,
         @Nullable OffsetDateTime completedAt,
-        @NonNull OffsetDateTime createdAt
+        @NonNull OffsetDateTime createdAt,
+        @Nullable OffsetDateTime deliveredAt
     ) {}
 
     public Optional<GetCompletedOrderByUserAndProductRow> getCompletedOrderByUserAndProduct(
@@ -204,8 +248,37 @@ public class OrdersQueries {
             results.getString(6),
             results.getObject(7, OffsetDateTime.class),
             results.getObject(8, OffsetDateTime.class),
-            results.getObject(9, OffsetDateTime.class)
+            results.getObject(9, OffsetDateTime.class),
+            results.getObject(10, OffsetDateTime.class)
         );
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
+    private static final String getCurrentProductOrder = """
+        -- name: GetCurrentProductOrder :one
+        SELECT id FROM orders
+        WHERE user_id = ? AND product_id = ?
+          AND status IN ('PENDING', 'COMPLETED')
+        """;
+
+    public Optional<UUID> getCurrentProductOrder(
+        @NonNull UUID userId,
+        @NonNull UUID productId
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(getCurrentProductOrder);
+        stmt.setObject(1, userId);
+        stmt.setObject(2, productId);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = results.getObject(1, UUID.class);
         if (results.next()) {
             throw new SQLException("expected one row in result set, but got many");
         }
@@ -215,7 +288,7 @@ public class OrdersQueries {
 
     private static final String getOrderById = """
         -- name: GetOrderById :one
-        SELECT id, order_code, user_id, product_id, amount, status, expires_at, completed_at, created_at FROM orders WHERE id = ?
+        SELECT o.id, o.order_code, o.user_id, o.product_id, o.amount, o.status, o.expires_at, o.completed_at, o.created_at, o.delivered_at, p.title AS product_title, p.price AS current_price, EXISTS (SELECT 1 FROM ledger_transactions l WHERE l.order_id = o.id AND l.entry_type = 'REFUND') AS refunded FROM orders o JOIN products p ON p.id = o.product_id WHERE o.id = ?
         """;
 
     public record GetOrderByIdRow(
@@ -227,7 +300,11 @@ public class OrdersQueries {
         @NonNull String status,
         @Nullable OffsetDateTime expiresAt,
         @Nullable OffsetDateTime completedAt,
-        @NonNull OffsetDateTime createdAt
+        @NonNull OffsetDateTime createdAt,
+        @Nullable OffsetDateTime deliveredAt,
+        @NonNull String productTitle,
+        long currentPrice,
+        boolean refunded
     ) {}
 
     public Optional<GetOrderByIdRow> getOrderById(
@@ -250,8 +327,124 @@ public class OrdersQueries {
             results.getString(6),
             results.getObject(7, OffsetDateTime.class),
             results.getObject(8, OffsetDateTime.class),
-            results.getObject(9, OffsetDateTime.class)
+            results.getObject(9, OffsetDateTime.class),
+            results.getObject(10, OffsetDateTime.class),
+            results.getString(11),
+            results.getLong(12),
+            results.getBoolean(13)
         );
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
+    private static final String getOrderForDelivery = """
+        -- name: GetOrderForDelivery :one
+        SELECT o.id, o.order_code, o.user_id, o.product_id, o.amount, o.status, o.expires_at, o.completed_at, o.created_at, o.delivered_at FROM orders o
+        WHERE o.id = ?
+          AND o.status = 'COMPLETED'
+          AND o.delivered_at IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM ledger_transactions l
+              WHERE l.order_id = o.id AND l.entry_type = 'REFUND'
+          )
+        """;
+
+    public record GetOrderForDeliveryRow(
+        @NonNull UUID id,
+        @NonNull String orderCode,
+        @NonNull UUID userId,
+        @NonNull UUID productId,
+        long amount,
+        @NonNull String status,
+        @Nullable OffsetDateTime expiresAt,
+        @Nullable OffsetDateTime completedAt,
+        @NonNull OffsetDateTime createdAt,
+        @Nullable OffsetDateTime deliveredAt
+    ) {}
+
+    public Optional<GetOrderForDeliveryRow> getOrderForDelivery(
+        @NonNull UUID id
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(getOrderForDelivery);
+        stmt.setObject(1, id);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = new GetOrderForDeliveryRow(
+            results.getObject(1, UUID.class),
+            results.getString(2),
+            results.getObject(3, UUID.class),
+            results.getObject(4, UUID.class),
+            results.getLong(5),
+            results.getString(6),
+            results.getObject(7, OffsetDateTime.class),
+            results.getObject(8, OffsetDateTime.class),
+            results.getObject(9, OffsetDateTime.class),
+            results.getObject(10, OffsetDateTime.class)
+        );
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
+    private static final String getPendingOrderId = """
+        -- name: GetPendingOrderId :one
+        SELECT o.id FROM orders o
+        JOIN products p ON p.id = o.product_id AND p.status = 'PUBLISHED'
+        WHERE o.user_id = ? AND o.product_id = ?
+          AND o.status = 'PENDING' AND o.expires_at > now()
+        FOR UPDATE OF o
+        """;
+
+    public Optional<UUID> getPendingOrderId(
+        @NonNull UUID userId,
+        @NonNull UUID productId
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(getPendingOrderId);
+        stmt.setObject(1, userId);
+        stmt.setObject(2, productId);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = results.getObject(1, UUID.class);
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
+
+    private static final String getReturnedOrder = """
+        -- name: GetReturnedOrder :one
+        SELECT o.id FROM orders o JOIN payments p ON p.order_id = o.id
+        WHERE o.user_id = ? AND p.payos_order_code = ?
+        """;
+
+    public Optional<UUID> getReturnedOrder(
+        @NonNull UUID userId,
+        long payosOrderCode
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(getReturnedOrder);
+        stmt.setObject(1, userId);
+        stmt.setLong(2, payosOrderCode);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = results.getObject(1, UUID.class);
         if (results.next()) {
             throw new SQLException("expected one row in result set, but got many");
         }
@@ -261,8 +454,12 @@ public class OrdersQueries {
 
     private static final String listUserOrders = """
         -- name: ListUserOrders :many
-        SELECT id, order_code, user_id, product_id, amount, status, expires_at, completed_at, created_at FROM orders WHERE user_id = ?
-        ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?
+        SELECT o.id, o.order_code, o.user_id, o.product_id, o.amount, o.status, o.expires_at, o.completed_at, o.created_at, o.delivered_at, p.title AS product_title,
+               EXISTS (SELECT 1 FROM ledger_transactions l
+                       WHERE l.order_id = o.id AND l.entry_type = 'REFUND') AS refunded
+        FROM orders o JOIN products p ON p.id = o.product_id
+        WHERE o.user_id = ?
+        ORDER BY o.created_at DESC, o.id DESC LIMIT ? OFFSET ?
         """;
 
     public record ListUserOrdersRow(
@@ -274,7 +471,10 @@ public class OrdersQueries {
         @NonNull String status,
         @Nullable OffsetDateTime expiresAt,
         @Nullable OffsetDateTime completedAt,
-        @NonNull OffsetDateTime createdAt
+        @NonNull OffsetDateTime createdAt,
+        @Nullable OffsetDateTime deliveredAt,
+        @NonNull String productTitle,
+        boolean refunded
     ) {}
 
     public List<ListUserOrdersRow> listUserOrders(
@@ -299,11 +499,41 @@ public class OrdersQueries {
                 results.getString(6),
                 results.getObject(7, OffsetDateTime.class),
                 results.getObject(8, OffsetDateTime.class),
-                results.getObject(9, OffsetDateTime.class)
+                results.getObject(9, OffsetDateTime.class),
+                results.getObject(10, OffsetDateTime.class),
+                results.getString(11),
+                results.getBoolean(12)
             );
             retList.add(ret);
         }
 
         return retList;
+    }
+
+    private static final String markOrderDelivered = """
+        -- name: MarkOrderDelivered :one
+        UPDATE orders o SET delivered_at = clock_timestamp()
+        WHERE o.id = ? AND o.status = 'COMPLETED' AND o.delivered_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM ledger_transactions l WHERE l.order_id = o.id AND l.entry_type = 'REFUND')
+        RETURNING o.id
+        """;
+
+    public Optional<UUID> markOrderDelivered(
+        @NonNull UUID id
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(markOrderDelivered);
+        stmt.setObject(1, id);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = results.getObject(1, UUID.class);
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
     }
 }

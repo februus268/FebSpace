@@ -24,3 +24,17 @@ UPDATE payments p SET status = 'SUCCEEDED', paid_at = now(),
     transaction_ref = sqlc.arg(transaction_ref), raw_webhook_payload = sqlc.arg(raw_webhook_payload)
 FROM eligible e WHERE p.order_id = e.id AND p.status = 'PENDING'
 RETURNING p.*;
+
+-- name: NextPayosOrderCode :one
+SELECT nextval('payos_order_codes')::bigint AS next_code;
+
+-- name: GetOrderPayment :one
+SELECT p.id, p.payos_order_code, p.status, l.checkout_url, l.qr_code
+FROM payments p LEFT JOIN payment_links l ON l.payment_id = p.id
+WHERE p.order_id = $1;
+
+-- name: SavePaymentLink :exec
+INSERT INTO payment_links (payment_id, checkout_url, qr_code)
+VALUES ($1, $2, $3)
+ON CONFLICT (payment_id) DO UPDATE SET qr_code = excluded.qr_code
+WHERE payment_links.qr_code IS NULL AND payment_links.checkout_url = excluded.checkout_url;

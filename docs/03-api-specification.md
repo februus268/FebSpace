@@ -8,11 +8,15 @@
 
 | Phương thức và đường dẫn | Quyền | Hành vi |
 | --- | --- | --- |
-| POST /auth/register | Công khai | Nhận email, password, fullName. Trả 201 và hồ sơ CUSTOMER |
+| POST /auth/register | Công khai | Nhận email, password, fullName. Trả 200 cùng userId |
+| GET /auth/oauth/start/{provider} | Công khai | Nhận challenge, chuyển hướng đến Google hoặc GitHub |
+| POST /auth/oauth/exchange | Công khai | Đổi code dùng một lần và verifier lấy accessToken trong vòng 60 giây |
 | POST /auth/login | Công khai | Nhận email và password. Trả 200 cùng accessToken |
-| GET /users/me | Đăng nhập | Hồ sơ hiện tại, loại passwordHash |
-| GET /products | Công khai | Danh sách PUBLISHED mới nhất, hỗ trợ limit và offset |
+| GET /users/me | Đăng nhập | Lấy tài khoản đang hoạt động theo JWT. Trả id, fullName, email, role, provider và createdAt |
+| GET /products | Công khai | Tài liệu PUBLISHED. Hỗ trợ limit, offset, q, category, price (free/paid), sort (newest/popular/low/high) và ids (tối đa 100 UUID cách nhau bằng dấu phẩy) |
 | GET /products/{slug} | Công khai | Chi tiết công khai hoặc 404 |
+| GET /admin/products | ADMIN | Danh sách tài liệu gồm cả bản nháp và tài liệu lưu trữ |
+| POST /admin/documents | ADMIN | Multipart tạo hoặc cập nhật theo id, tệp PDF, ZIP hoặc FIG tối đa 25 MB |
 | POST /admin/products | ADMIN | Tạo tài liệu, trả 201 và ID |
 | PUT /admin/products/{id} | ADMIN | Cập nhật thông tin, giá, khóa kho và trạng thái |
 | GET /admin/products/{id} | ADMIN | Xem thông tin nội bộ kể cả bản nháp |
@@ -40,9 +44,11 @@ Các loại hợp lệ gồm TECH, ACADEMIC, TEMPLATE, CAREER. Trạng thái g�
 | Phương thức và đường dẫn | Quyền | Hành vi |
 | --- | --- | --- |
 | POST /orders | CUSTOMER | Nhận duy nhất productId. Trả 201 khi tạo mới hoặc 200 khi tiếp tục đơn còn hiệu lực |
-| GET /orders | CUSTOMER | Đơn của người đăng nhập, mới nhất trước |
+| GET /orders | CUSTOMER | Đơn của người đăng nhập, mới nhất trước. Có tên tài liệu hiện tại (productTitle) và cờ hoàn tiền (refunded). Hỗ trợ limit và offset |
 | GET /orders/{id} | Chủ đơn | Trả trạng thái hiện tại và thời hạn để client kiểm tra sau khi quét QR |
-| POST /products/{id}/download | Chủ sở hữu | Trả 200 với downloadUrl và expiresAt, Cache-Control no-store |
+| GET /orders/product/{productId} | CUSTOMER | Đơn chờ hoặc đã hoàn thành của người đăng nhập, trả null nếu chưa có |
+| GET /orders/payment/{code} | Chủ đơn | Tra cứu đơn bằng orderCode của PayOS sau khi quay về |
+| GET /orders/{id}/download | Chủ sở hữu | Trả tệp đính kèm, Cache-Control no-store |
 
 Ví dụ phản hồi khi nhận miễn phí
 
@@ -74,7 +80,7 @@ Ví dụ phản hồi khi mua tài liệu trả phí
 }
 ```
 
-Bỏ qua mọi giá do client cung cấp. Khi đơn đã hoàn tất, hiển thị nút tải thay cho QR. Link tải chỉ có hiệu lực 300 giây cho một file. Từ chối tài khoản bị khóa, đơn của người khác, đơn chưa hoàn tất hoặc đã hoàn tiền.
+Bỏ qua mọi giá do client cung cấp. Khi đơn đã hoàn tất, hiển thị nút tải thay cho QR. Máy chủ xác thực quyền khi tải từng tệp. Từ chối tài khoản bị khóa, đơn của người khác, đơn chưa hoàn tất hoặc đã hoàn tiền.
 
 ## PayOS và đối soát
 
@@ -84,6 +90,9 @@ Dùng data.reference duy nhất để chống xử lý lặp. Lưu payload gốc
 
 | Phương thức và đường dẫn | Quyền | Kết quả |
 | --- | --- | --- |
+| GET /admin/orders | ADMIN | Đơn, tài liệu, khách hàng, trạng thái, mã PayOS và mã giao dịch |
+| GET /admin/customers | ADMIN | Danh sách khách hàng và số đơn |
+| GET /admin/revenue | ADMIN | Doanh thu từng ngày và tài liệu bán chạy theo month dạng YYYY-MM, múi giờ Việt Nam |
 | GET /admin/ledger | ADMIN | Danh sách bút toán có dấu, mã đơn, số dư đầu và cuối, mô tả và thời gian |
 | GET /admin/ledger/balance | ADMIN | Tổng doanh thu ròng hiện tại, mặc định 0 |
 

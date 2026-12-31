@@ -113,7 +113,7 @@ CREATE TRIGGER ledger_append BEFORE INSERT ON ledger_transactions
 
 CREATE FUNCTION reject_ledger_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    RAISE EXCEPTION 'DocVault ledger is append-only';
+    RAISE EXCEPTION 'FebSpace ledger is append-only';
 END;
 $$;
 

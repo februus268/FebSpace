@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="#09090B">
+  <title>FebSpace</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #fafafa; }
+    }
+  </style>
+  <rect width="12" height="22" rx="3.5"/>
+  <rect x="14" width="8" height="10" rx="3"/>
+  <rect x="14" y="12" width="8" height="10" rx="3"/>
+</svg>

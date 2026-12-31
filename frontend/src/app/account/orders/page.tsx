@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Download } from "lucide-react";
+import { api, ApiError } from "@/lib/api";
+import { accountDate, getProfile } from "@/modules/account/profile";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+
+export const metadata = { title: "My orders — FebSpace" };
+
+type Order = {
+  id: string;
+  orderCode: string;
+  createdAt: string;
+  amount: number;
+  productTitle: string;
+  status: "PENDING" | "COMPLETED" | "CANCELLED";
+  refunded: boolean;
+};
+
+const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
+const statuses = {
+  PENDING: "Pending",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+const size = 10;
+
+export default async function Orders({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  await getProfile();
+  const requested = Number((await searchParams).page);
+  const page = Number.isInteger(requested) && requested > 0 && requested <= Math.floor(2147483647 / size) + 1
+    ? requested : 1;
+  let orders: Order[];
+  try {
+    orders = await api<Order[]>(`orders?limit=${size + 1}&offset=${(page - 1) * size}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) redirect("/login?error=session");
+    return (
+      <Card className="pad">
+        <h2>My orders</h2>
+        <p role="alert" className="mt-4">
+          {error instanceof ApiError && error.status === 403
+            ? "Order history is available to customer accounts only."
+            : "Unable to load your orders. Please try again later."}
+        </p>
+      </Card>
+    );
+  }
+  return (
+    <Card className="pad">
+      <h2 className="mb-5">My orders</h2>
+      {!orders.length && (
+        <p className="py-6 text-subtle">
+          {page === 1 ? "You have no orders yet. " : "No more orders. "}
+          <Link className="text-brand" href="/shop">Browse the shop</Link>
+        </p>
+      )}
+      {orders.slice(0, size).map((order) => (
+        <article
+          key={order.id}
+          className="grid gap-3 border-t py-5 sm:grid-cols-[minmax(0,1fr)_auto] items-center"
+        >
+          <div className="min-w-0">
+            <h3 className="break-words">{order.productTitle}</h3>
+            <p className="note mt-1">
+              {order.orderCode} · {accountDate.format(new Date(order.createdAt))}
+            </p>
+          </div>
+          <div className="row flex-wrap gap-3 sm:justify-end">
+            <span className="bg-soft rounded-full px-3 py-1 text-sm">
+              {order.refunded ? "Refunded" : statuses[order.status]}
+            </span>
+            <strong>{order.amount === 0 ? "Free" : currency.format(order.amount)}</strong>
+            {order.status === "PENDING" && (
+              <Button asChild><Link href={"/checkout?order=" + order.id}>Resume payment</Link></Button>
+            )}
+            {order.status === "COMPLETED" && !order.refunded && (
+              <Button asChild>
+                <a href={`/account/orders/${order.id}/download`} download>
+                  <Download size={16} /> Download
+                </a>
+              </Button>
+            )}
+          </div>
+        </article>
+      ))}
+      <nav className="row text-brand mt-4" aria-label="Order pages">
+        {page > 1 && <Link href={`?page=${page - 1}`}>Previous</Link>}
+        {orders.length > size && <Link className="ml-auto" href={`?page=${page + 1}`}>Next</Link>}
+      </nav>
+    </Card>
+  );
+}

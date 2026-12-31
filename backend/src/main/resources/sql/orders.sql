@@ -11,16 +11,50 @@ ON CONFLICT (user_id, product_id) WHERE status IN ('PENDING', 'COMPLETED') DO NO
 RETURNING *;
 
 -- name: GetOrderById :one
-SELECT * FROM orders WHERE id = $1;
+SELECT o.*, p.title AS product_title, p.price AS current_price, EXISTS (SELECT 1 FROM ledger_transactions l WHERE l.order_id = o.id AND l.entry_type = 'REFUND') AS refunded FROM orders o JOIN products p ON p.id = o.product_id WHERE o.id = $1;
+
+-- name: GetPendingOrderId :one
+SELECT o.id FROM orders o
+JOIN products p ON p.id = o.product_id AND p.status = 'PUBLISHED'
+WHERE o.user_id = $1 AND o.product_id = $2
+  AND o.status = 'PENDING' AND o.expires_at > now()
+FOR UPDATE OF o;
+
+-- name: CancelUnpaidOrder :one
+WITH cancelled AS (
+    UPDATE orders o SET status = 'CANCELLED'
+    WHERE o.id = sqlc.arg(order_id) AND o.user_id = sqlc.arg(user_id) AND o.status = 'PENDING'
+      AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.status = 'SUCCEEDED')
+    RETURNING o.id
+), failed AS (
+    UPDATE payments p SET status = 'FAILED' FROM cancelled c
+    WHERE p.order_id = c.id AND p.status = 'PENDING'
+    RETURNING p.order_id
+)
+SELECT id FROM cancelled;
 
 -- name: GetCompletedOrderByUserAndProduct :one
 SELECT o.* FROM orders o JOIN users u ON u.id = o.user_id
 WHERE o.user_id = $1 AND o.product_id = $2 AND o.status = 'COMPLETED' AND u.status = 'ACTIVE'
   AND NOT EXISTS (SELECT 1 FROM ledger_transactions l WHERE l.order_id = o.id AND l.entry_type = 'REFUND');
 
+-- name: GetOrderForDelivery :one
+SELECT o.* FROM orders o
+WHERE o.id = $1
+  AND o.status = 'COMPLETED'
+  AND o.delivered_at IS NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM ledger_transactions l
+      WHERE l.order_id = o.id AND l.entry_type = 'REFUND'
+  );
+
 -- name: ListUserOrders :many
-SELECT * FROM orders WHERE user_id = $1
-ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3;
+SELECT o.*, p.title AS product_title,
+       EXISTS (SELECT 1 FROM ledger_transactions l
+               WHERE l.order_id = o.id AND l.entry_type = 'REFUND') AS refunded
+FROM orders o JOIN products p ON p.id = o.product_id
+WHERE o.user_id = $1
+ORDER BY o.created_at DESC, o.id DESC LIMIT $2 OFFSET $3;
 
 -- name: CompleteOrder :one
 UPDATE orders o SET status = 'COMPLETED', completed_at = now()
@@ -41,3 +75,18 @@ WITH cancelled AS (
     RETURNING p.order_id
 )
 SELECT id FROM cancelled;
+
+-- name: MarkOrderDelivered :one
+UPDATE orders o SET delivered_at = clock_timestamp()
+WHERE o.id = $1 AND o.status = 'COMPLETED' AND o.delivered_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM ledger_transactions l WHERE l.order_id = o.id AND l.entry_type = 'REFUND')
+RETURNING o.id;
+
+-- name: GetCurrentProductOrder :one
+SELECT id FROM orders
+WHERE user_id = $1 AND product_id = $2
+  AND status IN ('PENDING', 'COMPLETED');
+
+-- name: GetReturnedOrder :one
+SELECT o.id FROM orders o JOIN payments p ON p.order_id = o.id
+WHERE o.user_id = $1 AND p.payos_order_code = $2;

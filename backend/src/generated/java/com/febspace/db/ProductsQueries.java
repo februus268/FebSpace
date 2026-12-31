@@ -25,6 +25,9 @@ public class ProductsQueries {
         this.conn = conn;
     }
 
+    private static @Nullable Long getLong(@NonNull ResultSet rs, int col) throws SQLException {
+        var colVal = rs.getLong(col); return rs.wasNull() ? null : colVal;
+    }
 
     private static final String createProduct = """
         -- name: CreateProduct :one
@@ -233,8 +236,21 @@ public class ProductsQueries {
         -- name: ListPublishedProducts :many
         SELECT id, title, slug, description, category, price, cover_image_url, preview_url,
                download_count, created_at, updated_at
-        FROM products WHERE status = 'PUBLISHED'
-        ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?
+        FROM products
+        CROSS JOIN (SELECT ?::text AS ids, ?::text AS ordering) AS options
+        WHERE status = 'PUBLISHED'
+          AND category = COALESCE(NULLIF(?::text, ''), category)
+          AND strpos(lower(title || ' ' || description), lower(?::text)) > 0
+          AND CASE ?::text
+                WHEN 'free' THEN price = 0
+                WHEN 'paid' THEN price > 0
+                ELSE true END
+          AND (options.ids = '' OR id = ANY(string_to_array(options.ids, ',')::uuid[]))
+        ORDER BY CASE WHEN options.ordering = 'popular' THEN download_count END DESC,
+                 CASE WHEN options.ordering = 'low' THEN price END ASC,
+                 CASE WHEN options.ordering = 'high' THEN price END DESC,
+                 created_at DESC, id DESC
+        LIMIT ? OFFSET ?
         """;
 
     public record ListPublishedProductsRow(
@@ -252,12 +268,22 @@ public class ProductsQueries {
     ) {}
 
     public List<ListPublishedProductsRow> listPublishedProducts(
-        int limit,
-        int offset
+        @NonNull String productIds,
+        @NonNull String sortKey,
+        @NonNull String categoryFilter,
+        @NonNull String searchTerm,
+        @NonNull String priceFilter,
+        int pageSize,
+        int pageOffset
     ) throws SQLException {
         var stmt = conn.prepareStatement(listPublishedProducts);
-        stmt.setInt(1, limit);
-        stmt.setInt(2, offset);
+        stmt.setString(1, productIds);
+        stmt.setString(2, sortKey);
+        stmt.setString(3, categoryFilter);
+        stmt.setString(4, searchTerm);
+        stmt.setString(5, priceFilter);
+        stmt.setInt(6, pageSize);
+        stmt.setInt(7, pageOffset);
 
         var results = stmt.executeQuery();
         var retList = new ArrayList<ListPublishedProductsRow>();

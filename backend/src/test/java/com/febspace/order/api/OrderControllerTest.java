@@ -1,0 +1,262 @@
+package com.febspace.order.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.febspace.identity.internal.AuthService;
+import com.febspace.payment.internal.PayOSGateway;
+import java.sql.SQLException;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
+
+@SpringBootTest(properties = "febspace.order.cleanup.enabled=false")
+@AutoConfigureMockMvc
+@Transactional
+class OrderControllerTest {
+
+    private static final String SCHEMA = "order_api_test_" + UUID.randomUUID().toString().replace("-", "");
+    private static final String ORDERS = "/api/v1/orders";
+    private UUID productId;
+    private String token;
+    private String buyerEmail;
+
+    @MockitoBean
+    private PayOSGateway gateway;
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private AuthService auth;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @DynamicPropertySource
+    static void isolateDatabase(DynamicPropertyRegistry properties) {
+        properties.add("spring.flyway.schemas", () -> SCHEMA);
+        properties.add("spring.flyway.default-schema", () -> SCHEMA);
+        properties.add("spring.datasource.hikari.schema", () -> SCHEMA);
+    }
+
+    @AfterAll
+    static void removeTestSchema(@Autowired JdbcTemplate jdbc) {
+        jdbc.execute("DROP SCHEMA " + SCHEMA + " CASCADE");
+    }
+
+    @BeforeEach
+    void setUp() throws SQLException {
+        when(gateway.checkout(anyLong(), eq(59000L), anyLong(), anyBoolean()))
+                .thenReturn(new PayOSGateway.Link("https://example.org/checkout", "test-qr"));
+        productId = jdbc.queryForObject("""
+                INSERT INTO products (title, slug, description, category, price, storage_key, status)
+                VALUES ('Guide', ?, 'Sample', 'TECH', 59000, 'private/guide', 'PUBLISHED') RETURNING id
+                """, UUID.class, UUID.randomUUID().toString());
+        buyerEmail = UUID.randomUUID() + "@example.org";
+        token = login(buyerEmail, "CUSTOMER");
+    }
+
+    private String login(String email, String role) throws SQLException {
+        String password = UUID.randomUUID().toString();
+        UUID id = auth.register(email, password, "Buyer");
+        jdbc.update("UPDATE users SET role = ? WHERE id = ?", role, id);
+        return "Bearer " + auth.login(email, password);
+    }
+
+    private String body() {
+        return "{\"productId\":\"" + productId + "\"}";
+    }
+
+    private String createOrder() throws Exception {
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.payment.qrCode").value("test-qr"))
+                .andExpect(jsonPath("$.data.payment.payosOrderCode").isNumber())
+                .andExpect(jsonPath("$.data.amount").value(59000)).andExpect(jsonPath("$.data.expiresAt").exists());
+        return jdbc.queryForObject("SELECT id FROM orders WHERE product_id = ?", UUID.class, productId).toString();
+    }
+
+    @Test
+    void changedPriceHidesOldLinkAndCreatesNewPaymentOnlyOnce() throws Exception {
+        var id = UUID.fromString(createOrder());
+        long oldCode = jdbc.queryForObject("SELECT payos_order_code FROM payments WHERE order_id = ?", Long.class, id);
+        jdbc.update("UPDATE products SET price = 62000 WHERE id = ?", productId);
+        when(gateway.checkout(anyLong(), eq(62000L), anyLong(), eq(false)))
+                .thenReturn(new PayOSGateway.Link("https://example.org/new", "new-qr"));
+        for (String path : new String[]{"/product/" + productId, "/" + id}) {
+            mvc.perform(get(ORDERS + path).header(HttpHeaders.AUTHORIZATION, token))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.currentPrice").value(62000))
+                    .andExpect(jsonPath("$.data.payment.qrCode").doesNotExist())
+                    .andExpect(jsonPath("$.data.payment.checkoutUrl").doesNotExist());
+        }
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.amount").value(62000))
+                .andExpect(jsonPath("$.data.payment.qrCode").value("new-qr"));
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.amount").value(62000));
+        verify(gateway).retireUnpaidLink(oldCode, 59000L);
+        verify(gateway).checkout(longThat(code -> code != oldCode), eq(62000L), anyLong(), eq(false));
+        assertThat(jdbc.queryForObject("SELECT status FROM orders WHERE id = ?", String.class, id)).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT status FROM payments WHERE order_id = ?", String.class, id)).isEqualTo("FAILED");
+    }
+
+    @Test
+    void changedToFreeRetiresOldLinkAndCompletesWithoutAnotherPayment() throws Exception {
+        createOrder();
+        jdbc.update("UPDATE products SET price = 0 WHERE id = ?", productId);
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.data.amount").value(0)).andExpect(jsonPath("$.data.payment").doesNotExist());
+        verify(gateway).retireUnpaidLink(anyLong(), eq(59000L));
+    }
+
+    @Test
+    void pendingOrderIsResumedAndVisibleToItsOwner() throws Exception {
+        String id = createOrder();
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(id));
+        verify(gateway).checkout(anyLong(), eq(59000L), anyLong(), eq(false));
+        verifyNoMoreInteractions(gateway);
+        mvc.perform(get(ORDERS).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].id").value(id))
+                .andExpect(jsonPath("$.data[0].productTitle").value("Guide"))
+                .andExpect(jsonPath("$.data[0].refunded").value(false));
+        mvc.perform(get(ORDERS + "/" + id).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.productId").value(productId.toString()));
+    }
+
+    @Test
+    void checkoutAndAdminViewsAreScoped() throws Exception {
+        String id = createOrder();
+        Long code = jdbc.queryForObject("SELECT payos_order_code FROM payments WHERE order_id = ?",
+                Long.class, UUID.fromString(id));
+        String other = login("second@example.org", "CUSTOMER");
+        mvc.perform(get(ORDERS + "/payment/" + code).header(HttpHeaders.AUTHORIZATION, other))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(ORDERS + "/payment/" + code).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(id));
+        mvc.perform(get(ORDERS + "/product/" + productId).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.productTitle").value("Guide"));
+        String admin = login("owner@example.org", "ADMIN");
+        for (String path : new String[]{"products", "orders", "customers", "ledger", "ledger/balance", "revenue"}) {
+            String url = "/api/v1/admin/" + path;
+            mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isForbidden());
+            mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, admin)).andExpect(status().isOk());
+        }
+        jdbc.update("UPDATE users SET status='LOCKED' WHERE email='owner@example.org'");
+        mvc.perform(get("/api/v1/admin/orders").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anotherCustomerCannotReadTheOrder() throws Exception {
+        String id = createOrder();
+        String other = login("other@example.org", "CUSTOMER");
+        mvc.perform(get(ORDERS).header(HttpHeaders.AUTHORIZATION, other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+        mvc.perform(get(ORDERS + "/" + id).header(HttpHeaders.AUTHORIZATION, other))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void gatewayFailureLeavesACommittedPaymentThatCanBeResumed() throws Exception {
+        doAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            boolean resume = call.getArgument(3);
+            if (!resume) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+            }
+            return new PayOSGateway.Link("https://example.org/checkout", "test-qr");
+        }).when(gateway).checkout(anyLong(), eq(59000L), anyLong(), anyBoolean());
+
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isServiceUnavailable());
+
+        long code = jdbc.queryForObject("""
+                SELECT p.payos_order_code FROM payments p JOIN orders o ON o.id = p.order_id
+                WHERE o.product_id = ? AND o.status = 'PENDING' AND p.status = 'PENDING'
+                """, Long.class, productId);
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.payment.payosOrderCode").value(code))
+                .andExpect(jsonPath("$.data.payment.checkoutUrl").value("https://example.org/checkout"));
+        verify(gateway).checkout(eq(code), eq(59000L), anyLong(), eq(true));
+        var saved = jdbc.queryForMap("""
+                SELECT l.checkout_url, l.qr_code FROM payment_links l
+                JOIN payments p ON p.id = l.payment_id WHERE p.payos_order_code = ?
+                """, code);
+        assertThat(saved).containsEntry("checkout_url", "https://example.org/checkout")
+                .containsEntry("qr_code", "test-qr");
+    }
+
+    @Test
+    void expiredOrderIsNotResumed() throws Exception {
+        createOrder();
+        jdbc.update("UPDATE orders SET created_at = now() - interval '16 minutes', expires_at = now() WHERE product_id = ?", productId);
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void freeOrderIsCompletedOnlyOnce() throws Exception {
+        jdbc.update("UPDATE products SET price = 0 WHERE id = ?", productId);
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.status").value("COMPLETED"));
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void onlyActiveCustomersCanPlaceOrders() throws Exception {
+        mvc.perform(post(ORDERS).contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, login("admin@example.org", "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isForbidden());
+        jdbc.update("UPDATE users SET status = 'LOCKED' WHERE email = ?", buyerEmail);
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void invalidRequestsAreRejected() throws Exception {
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(ORDERS).param("limit", "101").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isBadRequest());
+    }
+}

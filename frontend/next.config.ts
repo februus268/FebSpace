@@ -1,1 +1,7 @@
-export default { devIndicators: false };
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  devIndicators: false,
+  experimental: { serverActions: { bodySizeLimit: "26mb" } },
+};
+export default config;

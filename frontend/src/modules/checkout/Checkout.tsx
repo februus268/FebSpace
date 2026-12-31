@@ -1,8 +1,49 @@
-import Payment from "./Payment";
+import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import { api, ApiError } from "@/lib/api";
+import { Card } from "@/shared/ui/card";
+import { getSession } from "../auth/session";
+import { getProfile } from "../account/profile";
+import { findProduct } from "../catalog/products";
+import { isId, money } from "../catalog/data";
+import { Cover } from "../catalog/Cover";
+import Payment, { Purchase } from "./Payment";
+import type { Order } from "./orders";
+
 export default async function Checkout({
   searchParams,
 }: {
-  searchParams: Promise<{ buy?: string }>;
+  searchParams: Promise<{ buy?: string; order?: string }>;
 }) {
-  return <Payment buy={Number((await searchParams).buy)} />;
+  const { buy, order } = await searchParams;
+  if (!order && !buy) redirect("/account/orders");
+  if (!isId(order ?? buy)) notFound();
+  if (!(await getSession())) redirect("/login?" + (order ? "order=" + order : "buy=" + buy));
+  const profile = await getProfile();
+  if (!profile) return <p role="alert">Unable to load your account.</p>;
+  if (profile.role !== "CUSTOMER") return <p>Use a customer account to check out.</p>;
+
+  let current: Order | null;
+  try {
+    current = await api<Order | null>(order ? "orders/" + order : "orders/product/" + buy);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+  if (current) return <Payment key={current.id} initial={current} />;
+  const product = await findProduct(undefined, buy);
+  if (!product) notFound();
+  return (
+    <Card className="pad mx-auto max-w-xl grid gap-5">
+      <h1>Checkout</h1>
+      <div className="row border-y py-5">
+        <div className="size-24 shrink-0 rounded-xl bg-soft overflow-hidden"><Cover item={product} /></div>
+        <div className="min-w-0"><h3 className="break-words">{product.title}</h3><p>{money(product.price)}</p></div>
+      </div>
+      <div><p className="note">Account</p><p className="break-all">{profile.email}</p></div>
+      <p>{product.price ? "Pay by VietQR using your banking app." : "This document is free. No payment is required."}</p>
+      <Purchase productId={product.id} label={product.price ? "Create VietQR" : "Get free document"} />
+      <Link className="text-brand" href="/account/orders">My orders</Link>
+    </Card>
+  );
 }

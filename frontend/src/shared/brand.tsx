@@ -1,5 +1,6 @@
 import Link from "next/link";
-export const email = "hello@febspace.example";
+const support = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() ?? "";
+export const email = /^[^@\s?#&,;]+@[^@\s?#&,;]+\.[^@\s?#&,;]+$/.test(support) ? support : "";
 export function Logo() {
   return (
     <Link href="/" className="row text-lg tracking-tight font-semibold">
@@ -19,9 +20,9 @@ export function Footer() {
       <Link className="sm:ml-auto" href="/shop">
         Shop
       </Link>
-      <Link href="/account">Track an order</Link>
+      <Link href="/track-order">Track an order</Link>
       <Link href="/policies">Policies & Legal</Link>
-      <a href={"mailto:" + email}>{email}</a>
+      {email && <a href={"mailto:" + email}>{email}</a>}
     </footer>
   );
 }

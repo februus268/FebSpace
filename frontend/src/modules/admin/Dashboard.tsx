@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { LayoutDashboard, FileText, ReceiptText, UserRound, BookOpen, Plus } from "lucide-react";
+import { ApiError } from "@/lib/api";
+import { adminApi } from "./api";
+import { Card } from "@/shared/ui/card";
+import { Button } from "@/shared/ui/button";
+import { isId, money } from "../catalog/data";
+import Revenue, { amount } from "./Revenue";
+import DocumentEditor, { type Document } from "./DocumentEditor";
+
+const sections = [
+  ["overview", "Overview", LayoutDashboard],
+  ["products", "Documents", FileText],
+  ["orders", "Orders", ReceiptText],
+  ["customers", "Customers", UserRound],
+  ["ledger", "Ledger", BookOpen],
+] as const;
+
+type Order = {
+  id: string; orderCode: string; email: string; amount: number; title: string; createdAt: string;
+  status: string; paymentStatus: string | null; payosOrderCode: number | null;
+  transactionRef: string | null; refunded: boolean;
+};
+type Customer = { id: string; fullName: string; email: string; status: string; orderCount: number; createdAt: string };
+type Entry = {
+  id: string; entryType: string; orderCode: string; description: string;
+  amount: number; balanceBefore: number; balanceAfter: number; createdAt: string;
+};
+const date = (value: string) => new Date(value).toLocaleString("en-GB", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh",
+});
+
+async function Records({ view, page = 1, recent = false }: { view: string; page?: number; recent?: boolean }) {
+  const size = recent ? 5 : 15;
+  const url = `admin/${view}?limit=${size + 1}&offset=${(page - 1) * size}`;
+  let rows: { id: string; title: string; detail: string; note?: string; value: string }[];
+  if (view === "orders") {
+    rows = (await adminApi<Order[]>(url)).map(o => ({
+      id: o.id, title: o.title, detail: [o.orderCode, o.email, date(o.createdAt)].join(" · "),
+      note: [o.refunded ? "REFUNDED" : o.status, o.paymentStatus, o.payosOrderCode, o.transactionRef].filter(Boolean).join(" · "),
+      value: money(o.amount),
+    }));
+  } else if (view === "customers") {
+    rows = (await adminApi<Customer[]>(url)).map(c => ({
+      id: c.id, title: c.fullName, detail: c.email, note: c.status + " · " + date(c.createdAt),
+      value: c.orderCount + " orders",
+    }));
+  } else if (view === "ledger") {
+    rows = (await adminApi<Entry[]>(url)).map(e => ({
+      id: e.id, title: e.orderCode + " · " + e.entryType, detail: e.description + " · " + date(e.createdAt),
+      note: amount(e.balanceBefore) + " → " + amount(e.balanceAfter), value: amount(e.amount),
+    }));
+  } else {
+    rows = (await adminApi<Document[]>(url)).map(d => ({
+      id: d.id, title: d.title, detail: d.category + " · " + d.status, value: money(d.price),
+    }));
+  }
+  return (
+    <Card className="pad">
+      {recent && <div className="between mb-4"><h2>Recent orders</h2><Link href="/admin?view=orders">See all</Link></div>}
+      {!rows.length && <p className="note">No records to display.</p>}
+      {rows.slice(0, size).map(row => (
+        <div className="between gap-3 py-4 border-b flex-wrap" key={row.id}>
+          <div className="min-w-0 break-words">
+            <h3>{row.title}</h3><p className="note">{row.detail}</p>
+            {row.note && <p className="note mt-1">{row.note}</p>}
+          </div>
+          <div className="row">
+            <b>{row.value}</b>
+            {view === "products" && <Button asChild><Link href={`/admin?view=products&edit=${row.id}`}>Edit</Link></Button>}
+          </div>
+        </div>
+      ))}
+      {!recent && (
+        <div className="row text-brand mt-4">
+          {page > 1 && <Link href={`/admin?view=${view}&page=${page - 1}`}>Previous</Link>}
+          {rows.length > size && <Link className="ml-auto" href={`/admin?view=${view}&page=${page + 1}`}>Next</Link>}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+async function Editor({ id }: { id: string }) {
+  if (id === "new") return <DocumentEditor />;
+  if (!isId(id)) notFound();
+  try {
+    const doc = await adminApi<Document>("admin/products/" + id);
+    const { title, id: key, slug, description, category, status, price, coverImageUrl, previewUrl } = doc;
+    return <DocumentEditor key={key} document={{ title, id: key, slug, description, category, status, price, coverImageUrl, previewUrl }} />;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+export type AdminParams = { view?: string; month?: string; edit?: string; page?: string; saved?: string };
+
+export default function Dashboard({ params }: { params: AdminParams }) {
+  const [view, title] = sections.find(([key]) => key === params.view) ?? sections[0];
+  const page = Number(params.page);
+  return (
+    <div data-standalone className="grid gap-5 pt-4 pb-20 items-start lg:grid-cols-[215px_minmax(0,1fr)]">
+      <Card className="p-3 flex overflow-auto lg:block lg:sticky lg:top-5">
+        {sections.map(([key, label, Icon]) => (
+          <Link key={key} href={"/admin?view=" + key} aria-current={view === key ? "page" : undefined}
+            className="row rounded-xl px-3 py-3 text-subtle aria-current:bg-soft aria-current:text-ink hover:bg-soft">
+            <Icon size={17} />{label}
+          </Link>
+        ))}
+      </Card>
+      <div className="grid gap-5 min-w-0">
+        {view === "products" && params.edit ? <Editor id={params.edit} /> : (
+          <>
+            <div className="between gap-3 flex-wrap">
+              <h1>{title}</h1>
+              <Button variant="default" asChild>
+                <Link href="/admin?view=products&edit=new"><Plus size={16} />New document</Link>
+              </Button>
+            </div>
+            {params.saved === "1" && <p role="status">Document saved.</p>}
+            {view === "overview" ? (
+              <><Revenue month={params.month} /><Records view="orders" recent /></>
+            ) : <Records view={view} page={Number.isInteger(page) && page > 0 && page < 140000000 ? page : 1} />}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

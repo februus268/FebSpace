@@ -1,0 +1,25 @@
+import Link from "next/link";
+import { api } from "@/lib/api";
+import { getProfile } from "../account/profile";
+import Payment from "./Payment";
+import type { Order } from "./orders";
+
+export type ReturnProps = { searchParams: Promise<{ orderCode?: string }> };
+
+export default async function PaymentReturn({
+  searchParams, cancelled = false,
+}: ReturnProps & { cancelled?: boolean }) {
+  await getProfile();
+  const { orderCode } = await searchParams;
+  const order = typeof orderCode === "string" && /^\d{1,16}$/.test(orderCode)
+    ? await api<Order>("orders/payment/" + orderCode).catch(() => null)
+    : null;
+  if (order) return <Payment key={order.id} initial={order} cancelled={cancelled} />;
+  return (
+    <section className="pad">
+      <h1>Unable to verify the payment</h1>
+      <p className="my-4">Check your order status before making another transfer.</p>
+      <Link className="text-brand" href="/account/orders">My orders</Link>
+    </section>
+  );
+}

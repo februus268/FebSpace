@@ -1,8 +1,8 @@
-name: docvault
+name: febspace
 services:
   postgres:
     image: postgres:latest
-    container_name: docvault-postgres
+    container_name: febspace-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -11,17 +11,17 @@ services:
     ports:
       - "${POSTGRES_PORT}:5432"
     volumes:
-      - docvault_pgdata:/var/lib/postgresql
+      - pgdata:/var/lib/postgresql
 
   redis:
     image: redis:latest
-    container_name: docvault-redis
+    container_name: febspace-redis
     restart: unless-stopped
     ports:
       - "${REDIS_PORT}:6379"
     volumes:
-      - docvault_redisdata:/data
+      - redisdata:/data
 
 volumes:
-  docvault_pgdata:
-  docvault_redisdata:
+  pgdata:
+  redisdata:

@@ -114,7 +114,7 @@ stateDiagram-v2
 2. Xác thực webhook bằng [quy tắc chữ ký PayOS](https://payos.vn/docs/tich-hop-webhook/kiem-tra-du-lieu-voi-signature/). Kiểm tra dữ liệu đã ký, mã thành công, VND, mã đơn và số tiền. Dùng `data.reference` làm `transaction_ref`. Lúc tạo payment, trường này còn NULL.
 3. Trong một giao dịch READ COMMITTED, khóa đơn trước thanh toán. Chạy `MarkPaymentSucceeded`, `CompleteOrder` và `CreateLedgerEntry` với SALE_REVENUE. Mỗi lệnh phải trả đúng một dòng. Nếu thiếu dòng hoặc lỗi, rollback toàn bộ. Gửi xác nhận sau commit. Với webhook lặp, kiểm tra lại trạng thái, mã tham chiếu, mã đơn và số tiền đã lưu trước khi trả thành công.
 4. `CancelExpiredOrders` hủy các đơn quá hạn và đánh dấu thanh toán chờ là FAILED cùng lúc. Đơn đã hoàn tất không thể bị hủy. Lên lịch tác vụ ở tầng ứng dụng.
-5. Khi xin tải, lấy user từ phiên đăng nhập, kiểm tra đơn COMPLETED còn hiệu lực, ký URL cho đúng `storage_key` rồi tăng bộ đếm. Không cache URL ký ở Redis hay trả khóa kho trong API danh mục.
+5. Khi tải tài liệu, backend xác minh người dùng sở hữu đơn COMPLETED chưa hoàn tiền rồi truyền tệp từ bucket R2 riêng tư qua API. Email đính kèm bản gốc và biên nhận PDF. API danh mục không trả khóa lưu trữ hay URL tải tài liệu gốc.
 
 ## Sổ cái
 
@@ -124,4 +124,4 @@ Trigger trước INSERT tuần tự hóa việc tính số dư bằng khóa giao
 
 ## Triển khai dữ liệu
 
-Flyway sử dụng schema riêng `docvault`. Bảng lịch sử Flyway là metadata ngoài năm bảng nghiệp vụ. Không áp V1 mới lên lịch sử migration cũ. Việc nhập dữ liệu lịch sử cần quy trình ánh xạ riêng.
+Flyway sử dụng schema mặc định của PostgreSQL (thường là `public`) trong cơ sở dữ liệu `febspace_db` theo cấu hình mặc định. Bảng lịch sử Flyway là metadata ngoài năm bảng nghiệp vụ. Không áp V1 mới lên lịch sử migration cũ. Việc nhập dữ liệu lịch sử cần quy trình ánh xạ riêng.

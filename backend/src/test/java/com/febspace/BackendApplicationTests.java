@@ -1,4 +1,4 @@
-package com.febspace.backend;
+package com.febspace;
 
 import com.febspace.db.LedgerTransactionsQueries;
 import com.febspace.db.OrdersQueries;
@@ -66,13 +66,17 @@ class BackendApplicationTests {
                 null, null, "private/cv", "DRAFT").orElseThrow();
         assertTrue(products.getProductBySlug("cv").isEmpty());
         assertTrue(orders.createOrder("DRAFT", user.id(), paid.id()).isEmpty());
-        assertEquals(1, products.listPublishedProducts(10, 0).size());
+        assertEquals(1, products.listPublishedProducts("", "newest", "", "", "", 10, 0).size());
         products.updateProduct("CV", "cv", "Design", "CAREER", 59000,
                 null, null, "private/cv", "PUBLISHED", paid.id()).orElseThrow();
 
         var gift = orders.createOrder("FREE", user.id(), free.id()).orElseThrow();
         assertEquals("COMPLETED", gift.status());
         assertEquals(0, gift.amount());
+        assertNull(gift.deliveredAt());
+        assertEquals(gift.id(), orders.markOrderDelivered(gift.id()).orElseThrow());
+        assertTrue(orders.markOrderDelivered(gift.id()).isEmpty());
+        assertNotNull(orders.getOrderById(gift.id()).orElseThrow().deliveredAt());
         assertTrue(orders.createOrder("DUP", user.id(), free.id()).isEmpty());
         assertTrue(payments.createPayment(1, gift.id()).isEmpty());
         assertEquals(0L, ledger.getLatestLedgerBalance().orElseThrow());
@@ -81,6 +85,7 @@ class BackendApplicationTests {
 
         var order = orders.createOrder("PAID", user.id(), paid.id()).orElseThrow();
         assertEquals("PENDING", order.status());
+        assertTrue(orders.markOrderDelivered(order.id()).isEmpty());
         assertTrue(orders.createOrder("DUP2", user.id(), paid.id()).isEmpty());
         var payment = payments.createPayment(2, order.id()).orElseThrow();
         assertEquals(59000, payment.amount());
@@ -98,6 +103,7 @@ class BackendApplicationTests {
         var refund = ledger.createLedgerEntry(null, order.id(), "REFUND", "Return").orElseThrow();
         assertEquals(sale.balanceAfter(), refund.balanceBefore());
         assertEquals(0, refund.balanceAfter());
+        assertTrue(orders.markOrderDelivered(order.id()).isEmpty());
         assertTrue(orders.getCompletedOrderByUserAndProduct(user.id(), paid.id()).isEmpty());
         assertEquals(2, ledger.listLedgerTransactions(10, 0).size());
 

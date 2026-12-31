@@ -25,15 +25,16 @@ const examples = [
     "Da Nang, Vietnam",
   ],
 ];
-export function Addresses({ billing = false }: { billing?: boolean }) {
-  const [addresses, set] = useState(examples),
+export function Addresses({ billing = false, account }: { billing?: boolean; account?: string }) {
+  const storageKey = account ? `feb.addresses.${account}` : "feb.addresses";
+  const [addresses, set] = useState(account ? [] : examples),
     [active, select] = useState(0),
     [index, edit] = useState(-1),
     [isOpen, setOpen] = useState(false);
   useEffect(() => {
-    const data = sessionStorage.getItem("feb.addresses");
+    const data = sessionStorage.getItem(storageKey);
     if (data) set(JSON.parse(data));
-  }, []);
+  }, [storageKey]);
   function open(i: number) {
     edit(i);
     setOpen(true);
@@ -110,7 +111,7 @@ export function Addresses({ billing = false }: { billing?: boolean }) {
                 next[pos] = values;
                 set(next);
                 select(pos);
-                sessionStorage.setItem("feb.addresses", JSON.stringify(next));
+                sessionStorage.setItem(storageKey, JSON.stringify(next));
                 setOpen(false);
                 e.currentTarget.reset();
               }}
