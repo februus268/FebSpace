@@ -8,7 +8,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { supportMailto, topics, validateContact, type Contact } from "./contact";
 import { ArrowRight, ArrowUpRight, Copy, Mail } from "lucide-react";
 import Link from "next/link";
-import { Footer, email } from "@/shared/brand";
+import { email } from "@/shared/brand";
 const questions = [
   [
     "Where is my download link?",
@@ -234,7 +234,6 @@ export default function About({ published }: { published: number | null }) {
           </form>
         </section>
       </Panel>
-      <Footer />
     </>
   );
 }
