@@ -18,6 +18,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { LoadingStatus, Skeleton } from "@/shared/ui/skeleton";
 import { Logo } from "@/shared/brand";
 export default function Header({ signedIn }: { signedIn: boolean }) {
   const accountUrl = signedIn ? "/account" : "/login";
@@ -25,9 +26,10 @@ export default function Header({ signedIn }: { signedIn: boolean }) {
     router = useRouter(),
     [openSearch, setOpenSearch] = useState(false),
     [query, setQuery] = useState(""),
-    [products, setProducts] = useState<Awaited<ReturnType<typeof suggestions>>>([]);
+    [products, setProducts] = useState<Awaited<ReturnType<typeof suggestions>> | null>(null);
   useEffect(() => {
     if (!openSearch) return;
+    setProducts(null);
     let active = true;
     const timer = setTimeout(async () => {
       const items = await suggestions(query).catch(() => []);
@@ -173,7 +175,15 @@ export default function Header({ signedIn }: { signedIn: boolean }) {
               ? "Search for “" + query.trim() + "”"
               : "Browse all documents"}
           </CommandItem>
-          {products.map((item) => (
+          {products === null && (
+            <div className="grid gap-5 p-3">
+              <LoadingStatus>Searching documents…</LoadingStatus>
+              <Skeleton className="w-3/4" />
+              <Skeleton className="w-1/2" />
+              <Skeleton className="w-2/3" />
+            </div>
+          )}
+          {products?.map((item) => (
             <CommandItem
               key={item.id}
               value={item.id}

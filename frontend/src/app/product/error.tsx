@@ -1,2 +1,8 @@
 "use client";
-export { default } from "../shop/error";
+
+import { LoadError } from "@/shared/ui/load-error";
+
+export default function ErrorPage({ reset }: { reset: () => void }) {
+  return <LoadError reset={reset} title="Unable to load this document"
+    description="Check your connection and try again." />;
+}

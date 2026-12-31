@@ -17,7 +17,7 @@ export default function Gallery({ item, owned, pending }: { item: Product; owned
       <Panel asChild>
         <section className="p-2">
           <div className="bg-soft rounded-xl aspect-[4/3] overflow-hidden">
-            <Cover item={item} />
+            <Cover item={item} size="large" />
           </div>
           {preview && (
             <Button asChild className="w-full mt-2">
@@ -50,17 +50,19 @@ export default function Gallery({ item, owned, pending }: { item: Product; owned
             <strong className="large">{money(item.price)}</strong>
             <Link className="note" href="/policies#section3">Personal license</Link>
           </div>
-          {owned ? (
-            <Button asChild variant="default" className="w-full">
-              <a href={`/account/orders/${owned}/download`} download>Download</a>
-            </Button>
-          ) : (
-            <Button asChild variant="default">
-              <Link className="w-full h-[60px] text-lg" href={"/checkout?buy=" + item.id}>
-                {pending ? "Resume payment" : item.price ? "Buy now" : "Get document"}
-              </Link>
-            </Button>
-          )}
+          <div className="purchase-bar">
+            {owned ? (
+              <Button asChild variant="default" className="w-full">
+                <a href={`/account/orders/${owned}/download`} download>Download</a>
+              </Button>
+            ) : (
+              <Button asChild variant="default">
+                <Link className="w-full h-[60px] text-lg" href={"/checkout?buy=" + item.id}>
+                  {pending ? "Resume payment" : item.price ? "Buy now" : "Get document"}
+                </Link>
+              </Button>
+            )}
+          </div>
           <p className="note mt-6">
             Completed purchases are available in <Link className="text-brand" href="/account/orders">My orders</Link>.
           </p>

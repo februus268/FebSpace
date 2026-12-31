@@ -1,0 +1,39 @@
+{
+  "catalog": [
+    1,
+    1
+  ],
+  "orderRequests": 3,
+  "reducedMotion": true,
+  "cover": [
+    {
+      "field": "file",
+      "format": "png",
+      "width": 1800,
+      "height": 1400,
+      "bytes": 229158
+    },
+    {
+      "field": "thumbnail",
+      "format": "webp",
+      "width": 240,
+      "height": 187,
+      "bytes": 2794
+    },
+    {
+      "field": "medium",
+      "format": "webp",
+      "width": 720,
+      "height": 560,
+      "bytes": 12438
+    },
+    {
+      "field": "large",
+      "format": "webp",
+      "width": 1600,
+      "height": 1244,
+      "bytes": 31922
+    }
+  ],
+  "cacheInvalidated": true
+}

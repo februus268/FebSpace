@@ -1,7 +1,9 @@
 "use server";
 
 import { api, ApiError } from "@/lib/api";
-import { revalidatePath } from "next/cache";
+import { addCoverVariants } from "./cover-variants";
+import { CATALOG_TAG } from "../catalog/products";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getProfile } from "../account/profile";
 import { isId } from "../catalog/data";
@@ -23,6 +25,13 @@ export async function uploadPublicMedia(
 
   const body = new FormData();
   body.set("file", file);
+  if (folder === "covers") {
+    try {
+      await addCoverVariants(body, file);
+    } catch {
+      return { error: "Choose a valid JPG, PNG or WebP cover up to 36 megapixels." };
+    }
+  }
   try {
     const result = await api<{ url: string }>(
       `admin/media/upload?folder=${folder}`,
@@ -65,6 +74,7 @@ export async function saveDocument(_previous: string, form: FormData) {
     if (error instanceof ApiError && [400, 503].includes(error.status)) return error.message;
     return "Unable to save the document. Check your connection and try again.";
   }
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin");
   revalidatePath("/");
   revalidatePath("/shop");

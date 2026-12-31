@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PopularSkeleton, ProductGridSkeleton } from "./Skeletons";
 import { Card as Panel } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import Link from "next/link";
@@ -16,11 +18,37 @@ function Section({ title, link }: { title: string; link: string }) {
     </div>
   );
 }
-export default async function Home() {
-  const [products, popular] = await Promise.all([
-    listProducts({ limit: "8" }).catch(() => null),
-    listProducts({ limit: "4", sort: "popular" }).catch(() => null),
-  ]);
+async function Popular() {
+  const popular = await listProducts({ limit: "4", sort: "popular" }).catch(() => null);
+  if (!popular?.length) return <p className="note">{popular
+    ? "No documents have been published yet."
+    : "Documents are temporarily unavailable."}</p>;
+  return popular.map(item => (
+    <Link key={item.id} href={productUrl(item.slug)}
+      className="between gap-3 border-t pt-5 hover:text-brand">
+      <div className="min-w-0">
+        <p className="note mb-1">{categories[item.category]}</p>
+        <h3 className="line-clamp-2 break-words">{item.title}</h3>
+      </div>
+      <strong className="shrink-0">{money(item.price)}</strong>
+    </Link>
+  ));
+}
+
+async function Latest() {
+  const products = await listProducts({ limit: "8" }).catch(() => null);
+  if (!products?.length) return null;
+  return (
+    <>
+      <Section title="Latest documents" link="View all" />
+      <div className="grid min-[370px]:grid-cols-2 xl:grid-cols-4 gap-5">
+        {products.map(item => <Card key={item.id} item={item} />)}
+      </div>
+    </>
+  );
+}
+
+export default function Home() {
   return (
     <>
       <div className="grid lg:grid-cols-[1.1fr_0.7fr] xl:grid-cols-[846fr_414fr] gap-5">
@@ -56,19 +84,7 @@ export default async function Home() {
         <Panel asChild>
           <section className="p-7 flex flex-col gap-5">
             <h2>Most downloaded</h2>
-            {popular?.map((item) => (
-              <Link key={item.id} href={productUrl(item.slug)}
-                className="between gap-3 border-t pt-5 hover:text-brand">
-                <div className="min-w-0">
-                  <p className="note mb-1">{categories[item.category]}</p>
-                  <h3 className="line-clamp-2 break-words">{item.title}</h3>
-                </div>
-                <strong className="shrink-0">{money(item.price)}</strong>
-              </Link>
-            ))}
-            {!popular?.length && <p className="note">{popular
-              ? "No documents have been published yet."
-              : "Documents are temporarily unavailable."}</p>}
+            <Suspense fallback={<PopularSkeleton />}><Popular /></Suspense>
             <Button asChild className="mt-auto">
               <Link href="/shop">View all documents <ArrowRight size={16} /></Link>
             </Button>
@@ -85,7 +101,7 @@ export default async function Home() {
             >
               <h3>{name}</h3>
               <img
-                alt=""
+                alt="" loading="lazy" decoding="async"
                 className="absolute top-28 left-[14%] max-w-none shadow-lg"
                 style={{ width: [188, 188, 392, 330][i] }}
                 src={"/art/home" + [0, 2, 1, 3][i] + ".webp"}
@@ -94,14 +110,12 @@ export default async function Home() {
           </Panel>
         ))}
       </div>
-      {!!products?.length && (
-        <>
-          <Section title="Latest documents" link="View all" />
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {products.map(item => <Card key={item.id} item={item} />)}
-          </div>
-        </>
-      )}
+      <Suspense fallback={<>
+        <Section title="Latest documents" link="View all" />
+        <ProductGridSkeleton home />
+      </>}>
+        <Latest />
+      </Suspense>
     </>
   );
 }

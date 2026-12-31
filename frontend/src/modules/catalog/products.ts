@@ -1,9 +1,27 @@
+import { unstable_cache } from "next/cache";
 import { api, ApiError } from "@/lib/api";
 import { isId, type Product } from "./data";
 
-export async function listProducts(options: Record<string, string>) {
-  const params = new URLSearchParams(options);
-  return api<Product[]>("products?" + params, { auth: false });
+export const CATALOG_TAG = "published-products";
+const options = { revalidate: 60, tags: [CATALOG_TAG] };
+const source = process.env.FEBSPACE_API_URL || "local";
+
+function fetchList(query: string) {
+  return api<Product[]>("products?" + query, { auth: false });
+}
+
+// Cache validated public data only. Never include JWTs, searches or checkout lookups.
+const cachedList = unstable_cache(fetchList, [source, "catalog-list"], options);
+const cachedDetail = unstable_cache(
+  (slug: string) => api<Product>("products/" + encodeURIComponent(slug), { auth: false }),
+  [source, "catalog-detail"], options,
+);
+
+export function listProducts(filters: Record<string, string>) {
+  const params = new URLSearchParams(filters);
+  params.sort();
+  const query = params.toString();
+  return filters.q || filters.ids || Number(filters.offset) > 0 ? fetchList(query) : cachedList(query);
 }
 
 export async function findProduct(slug?: string, id?: string) {
@@ -13,7 +31,7 @@ export async function findProduct(slug?: string, id?: string) {
   }
   if (!slug || slug === "." || slug === ".." || /[/\\]/.test(slug)) return null;
   try {
-    return await api<Product>("products/" + encodeURIComponent(slug), { auth: false });
+    return await cachedDetail(slug);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

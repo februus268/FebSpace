@@ -7,7 +7,7 @@ import { Cover } from "./Cover";
 export function Card({ item }: { item: Product }) {
   return (
     <Panel asChild>
-      <article className="p-2 flex flex-col relative">
+      <article className="product-card p-2 flex flex-col relative min-w-0">
         <div className="rounded-xl bg-soft overflow-hidden aspect-[4/3]">
           <Cover item={item} />
         </div>
@@ -16,14 +16,14 @@ export function Card({ item }: { item: Product }) {
             <span className="border rounded-full text-ink px-2 py-1 font-medium">
               {categories[item.category]}
             </span>
-            {item.downloadCount} downloads
+            {item.downloadCount} {item.downloadCount === 1 ? "download" : "downloads"}
           </div>
           <h3 className="mt-4 mb-4 break-words">
             <Link className="after:absolute after:inset-0" href={productUrl(item.slug)}>
               {item.title}
             </Link>
           </h3>
-          <div className="between flex-wrap gap-2 mt-auto">
+          <div className="card-actions between flex-wrap gap-2 mt-auto">
             <b className="text-lg">{money(item.price)}</b>
             <Button asChild className="relative">
               <Link href={"/checkout?buy=" + item.id}>

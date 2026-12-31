@@ -11,10 +11,12 @@ export default async function Detail({
   searchParams: Promise<{ slug?: string; id?: string }>;
 }) {
   const { slug, id } = await searchParams;
-  const item = await findProduct(typeof slug === "string" ? slug : undefined, id);
+  const [item, session] = await Promise.all([
+    findProduct(typeof slug === "string" ? slug : undefined, id), getSession(),
+  ]);
   if (!item) notFound();
-  const order = (await getSession())
-    ? await api<Order | null>("orders/product/" + item.id).catch(() => null)
+  const order = session?.role === "CUSTOMER"
+    ? await api<Order | null>("orders/product/" + item.id)
     : null;
   return <Gallery key={item.id} item={item}
     owned={order?.status === "COMPLETED" && !order.refunded ? order.id : undefined}

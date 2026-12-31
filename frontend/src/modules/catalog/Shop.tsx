@@ -1,3 +1,8 @@
+import MobileFilters from "./MobileFilters";
+import { QueryForm } from "@/shared/ui/query-form";
+import { StatePanel } from "@/shared/ui/state-panel";
+import { Suspense } from "react";
+import { ProductGridSkeleton } from "./Skeletons";
 import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Card } from "./Card";
@@ -24,9 +29,6 @@ export default async function Shop({
   };
   const n = Number(params.page);
   const page = Number.isInteger(n) && n > 0 && (n - 1) * size <= 2147483647 ? n : 1;
-  const items = await listProducts({
-    ...filters, limit: String(size + 1), offset: String((page - 1) * size),
-  });
   const filtered = filters.q || filters.price || filters.category;
   return (
     <div className="max-w-[1248px] mx-auto pt-5">
@@ -34,38 +36,56 @@ export default async function Shop({
         <h1 className="sm:text-[52px] tracking-[-.045em]">
           {categories[filters.category as keyof typeof categories] || "All documents"}
         </h1>
-        <form action="/shop" className="row flex-wrap" key={filters.q}>
+        <QueryForm action="/shop" label="Search" className="row w-full sm:w-auto" key={filters.q}>
           {Object.entries(filters).map(([key, value]) =>
             key !== "q" && value ? <input key={key} type="hidden" name={key} value={value} /> : null
           )}
           <input type="search" name="q" maxLength={255} defaultValue={filters.q}
             aria-label="Search documents" placeholder="Search documents"
             className="min-w-0 flex-1 bg-white rounded-full px-4 h-11 border" />
-          <Button type="submit">Search</Button>
-        </form>
+        </QueryForm>
       </div>
       <div className="grid lg:grid-cols-[240px_minmax(0,1fr)] gap-5 items-start">
-        <Filters filters={filters} />
+        <div className="hidden lg:block"><Filters filters={filters} /></div>
+        <MobileFilters count={[filters.category, filters.price, filters.sort !== "newest"].filter(Boolean).length}>
+          <Filters filters={filters} />
+        </MobileFilters>
         <div>
           {filtered && <Link className="inline-block mb-4 text-brand" href="/shop">Clear filters ×</Link>}
-          {!items.length && (
-            <p className="pad rounded-xl border bg-white">
-              {page > 1 ? "No more documents." : filtered
-                ? "No documents match your filters." : "No documents have been published yet."}
-            </p>
-          )}
-          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
-            {items.slice(0, size).map(item => <Card key={item.id} item={item} />)}
-          </div>
-          {(page > 1 || items.length > size) && (
-            <nav className="row mt-8 justify-center" aria-label="Catalog pages">
-              {page > 1 && <Button asChild><Link href={shopUrl(filters, page - 1)}>Previous</Link></Button>}
-              <span className="note">Page {page}</span>
-              {items.length > size && <Button asChild><Link href={shopUrl(filters, page + 1)}>Next</Link></Button>}
-            </nav>
-          )}
+          <Suspense key={shopUrl(filters, page)} fallback={<ProductGridSkeleton />}>
+            <Results filters={filters} page={page} />
+          </Suspense>
         </div>
       </div>
     </div>
+  );
+}
+
+async function Results({ filters, page }: { filters: Parameters<typeof shopUrl>[0]; page: number }) {
+  const items = await listProducts({
+    ...filters, limit: String(size + 1), offset: String((page - 1) * size),
+  });
+  const filtered = filters.q || filters.price || filters.category;
+  return (
+    <>
+      {!items.length && (
+        <StatePanel type={filtered ? "search" : "empty"}
+          title={page > 1 ? "No more documents." : filtered ? "No documents match your filters." : "No documents have been published yet."}
+          description={page > 1 ? "Return to the first page to start over." : filtered
+            ? "Try a different keyword or remove some filters." : "Check back soon for new documents."}
+          href={page > 1 ? shopUrl(filters) : filtered ? "/shop" : "/"}
+          label={page > 1 ? "First page" : filtered ? "View all documents" : "Back to home"} />
+      )}
+      <div className="grid min-[370px]:grid-cols-2 xl:grid-cols-3 gap-5">
+        {items.slice(0, size).map(item => <Card key={item.id} item={item} />)}
+      </div>
+      {(page > 1 || items.length > size) && (
+        <nav className="row mt-8 justify-center" aria-label="Catalog pages">
+          {page > 1 && <Button asChild><Link href={shopUrl(filters, page - 1)}>Previous</Link></Button>}
+          <span className="note">Page {page}</span>
+          {items.length > size && <Button asChild><Link href={shopUrl(filters, page + 1)}>Next</Link></Button>}
+        </nav>
+      )}
+    </>
   );
 }

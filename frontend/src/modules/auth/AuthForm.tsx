@@ -164,7 +164,7 @@ export default function AuthForm({ register }: { register: boolean }) {
       <Button
         variant="default"
         type="submit"
-        disabled={busy}
+        loading={busy}
         className="mt-[26px] text-base font-semibold w-full h-[54px]"
       >
         {busy ? "Please wait…" : register ? "Create Account" : "Log In"}

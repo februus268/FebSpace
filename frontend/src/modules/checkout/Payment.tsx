@@ -1,4 +1,5 @@
 "use client";
+import { useToast } from "@/shared/ui/toast";
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
@@ -14,7 +15,7 @@ export function Purchase({ productId, label }: { productId: string; label: strin
   const [error, action, busy] = useActionState(placeOrder.bind(null, productId), "");
   return (
     <form action={action} className="grid gap-3">
-      <Button type="submit" variant="default" disabled={busy}>
+      <Button type="submit" variant="default" loading={busy}>
         {busy ? "Preparing order…" : label}
       </Button>
       {error && <p role="alert">{error}</p>}
@@ -23,6 +24,7 @@ export function Purchase({ productId, label }: { productId: string; label: strin
 }
 
 export default function Payment({ initial, cancelled = false }: { initial: Order; cancelled?: boolean }) {
+  const notify = useToast();
   const [order, update] = useState(initial);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [offline, setOffline] = useState(false);
@@ -30,6 +32,9 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
   const pending = order.status === "PENDING";
   const priceChanged = pending && order.currentPrice != null && order.currentPrice !== order.amount;
   const expired = seconds === 0;
+  useEffect(() => {
+    if (paid) notify(order.amount ? "Payment confirmed." : "Document ready.");
+  }, [paid, order.amount, notify]);
   const link = order.payment?.checkoutUrl;
   const qr = order.payment?.qrCode;
 
@@ -46,9 +51,14 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
     if (!pending) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
+    let inFlight = false;
     async function poll() {
+      if (inFlight || !active) return;
+      clearTimeout(timer);
       if (document.visibilityState === "visible") {
+        inFlight = true;
         const current = await checkOrder(order.id).catch(() => null);
+        inFlight = false;
         if (!active) return;
         setOffline(!current);
         if (current) update(current);
@@ -57,7 +67,15 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
       if (active) timer = setTimeout(poll, expired ? 10000 : 4000);
     }
     timer = setTimeout(poll, expired ? 0 : 4000);
-    return () => { active = false; clearTimeout(timer); };
+    function resume() {
+      if (document.visibilityState === "visible") void poll();
+    }
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [order.id, pending, expired]);
 
   return (
@@ -67,7 +85,7 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
       <strong className="large">{money(priceChanged ? order.currentPrice : order.amount)}</strong>
       {paid ? (
         <>
-          <CheckCircle size={46} className="text-emerald-600" />
+          <CheckCircle size={46} className="confirmed text-emerald-600" />
           <h2>{order.amount ? "Payment confirmed" : "Document ready"}</h2>
           <Button variant="default" asChild>
             <a href={`/account/orders/${order.id}/download`} download><Download size={17} /> Download</a>

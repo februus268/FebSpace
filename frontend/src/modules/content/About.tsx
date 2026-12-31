@@ -1,4 +1,5 @@
 "use client";
+import { useToast } from "@/shared/ui/toast";
 import { Card as Panel } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -32,6 +33,7 @@ const questions = [
   ["Which payment methods work?", "Instant VietQR bank transfer via PayOS.", "/shop"],
 ];
 export default function About() {
+  const notify = useToast();
   const [copied, setCopied] = useState(false);
   const [contact, setContact] = useState<Contact>({
     name: "", email: "", topic: "Order Support", message: "",
@@ -64,6 +66,7 @@ export default function About() {
     }
     if (!email) return;
     setPrepared(true);
+    notify("Draft ready. Send it in your email app.");
     window.location.href = supportMailto(email, contact);
   }
 
@@ -128,6 +131,7 @@ export default function About() {
                       try {
                         await navigator.clipboard.writeText(email);
                         setCopied(true);
+                        notify("Support email copied.");
                       } catch {
                         window.prompt("Copy email", email);
                       }

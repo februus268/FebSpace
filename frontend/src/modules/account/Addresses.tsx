@@ -1,4 +1,5 @@
 "use client";
+import { useToast } from "@/shared/ui/toast";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { Card as Panel } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
@@ -11,30 +12,25 @@ import {
 } from "@/shared/ui/dialog";
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
-const examples = [
-  [
-    "Home",
-    "Linh Tran",
-    "12 Le Loi Street, District 1",
-    "Ho Chi Minh City, Vietnam",
-  ],
-  [
-    "Studio",
-    "Studio Harbor Co., Ltd.",
-    "48 Bach Dang Street, Hai Chau",
-    "Da Nang, Vietnam",
-  ],
-];
+
 export function Addresses({ billing = false, account }: { billing?: boolean; account?: string }) {
+  const notify = useToast();
   const storageKey = account ? `feb.addresses.${account}` : "feb.addresses";
-  const [addresses, set] = useState(account ? [] : examples),
+  const [addresses, set] = useState<string[][]>([]),
     [active, select] = useState(0),
     [index, edit] = useState(-1),
     [isOpen, setOpen] = useState(false);
   useEffect(() => {
-    const data = sessionStorage.getItem(storageKey);
-    if (data) set(JSON.parse(data));
-  }, [storageKey]);
+    try {
+      const data = sessionStorage.getItem(storageKey);
+      if (data) {
+        const rows = JSON.parse(data);
+        if (Array.isArray(rows) && rows.every(row => Array.isArray(row) && row.every(v => typeof v === "string"))) set(rows);
+      }
+    } catch {
+      notify("Unable to read addresses in this browser.", "error");
+    }
+  }, [storageKey, notify]);
   function open(i: number) {
     edit(i);
     setOpen(true);
@@ -42,7 +38,7 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
   return (
     <Panel asChild>
       <section className="pad" id="addresses">
-        <div className="between mb-5">
+        <div className="between flex-wrap mb-5">
           <h3>{billing ? "Billing info" : "Saved billing address"}</h3>
           <button
             type="button"
@@ -53,6 +49,7 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
             Add address
           </button>
         </div>
+        {!addresses.length && <p className="note">No billing address saved for this session.</p>}
         <RadioGroup
           aria-label="Billing address"
           className="sm:grid-cols-2"
@@ -109,9 +106,15 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
                 const next = [...addresses];
                 const pos = index < 0 ? next.length : index;
                 next[pos] = values;
+                try {
+                  sessionStorage.setItem(storageKey, JSON.stringify(next));
+                } catch {
+                  notify("Unable to save this address in your browser.", "error");
+                  return;
+                }
+                notify("Address saved for this session.");
                 set(next);
                 select(pos);
-                sessionStorage.setItem(storageKey, JSON.stringify(next));
                 setOpen(false);
                 e.currentTarget.reset();
               }}

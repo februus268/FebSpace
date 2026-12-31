@@ -1,10 +1,12 @@
+import { QueryForm } from "@/shared/ui/query-form";
+import { Suspense } from "react";
+import { LoadingStatus, Skeleton } from "@/shared/ui/skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
-import { Button } from "@/shared/ui/button";
 
 type Tracking = {
   id: string;
@@ -75,7 +77,7 @@ function Timeline({ order }: { order: Tracking }) {
   );
 }
 
-export default async function Tracker({ email, code }: { email: string; code: string }) {
+async function Result({ code }: { code: string }) {
   let order: Tracking | undefined;
   let error = "";
   if (code && !/^FS-[0-9A-F]{8}$/.test(code)) {
@@ -91,9 +93,35 @@ export default async function Tracker({ email, code }: { email: string; code: st
         : "Unable to load your order. Please try again later.";
     }
   }
+  return order ? <Timeline order={order} /> : <p role="alert" className="pt-5">{error}</p>;
+}
+
+function TimelineSkeleton() {
+  return (
+    <div className="grid md:grid-cols-[1fr_2fr] gap-6 border-t mt-6 pt-6">
+      <LoadingStatus>Looking up your order…</LoadingStatus>
+      <div>
+        <Skeleton className="w-2/3 h-6 mb-2" />
+        <Skeleton className="w-4/5 mb-2" />
+        <Skeleton className="w-1/3" />
+      </div>
+      <div className="grid sm:grid-cols-3 gap-4">
+        {[0, 1, 2].map(i => (
+          <div key={i}>
+            <Skeleton className="size-[18px] rounded-full mb-2" />
+            <Skeleton className="w-2/3 mb-2" />
+            <Skeleton className="w-4/5 h-3" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Tracker({ email, code }: { email: string; code: string }) {
   return (
     <Card className="pad my-5">
-      <form method="get" action="/track-order"
+      <QueryForm action="/track-order" label="Track Order" primary
         className="grid md:grid-cols-[1fr_1.4fr_1.4fr_auto] items-end gap-3">
         <div>
           <h3>Track an order</h3>
@@ -107,10 +135,12 @@ export default async function Tracker({ email, code }: { email: string; code: st
           Account email
           <Input type="email" readOnly value={email} className="bg-soft" />
         </label>
-        <Button variant="default" type="submit">Track Order</Button>
-      </form>
-      {error && <p role="alert" className="pt-5">{error}</p>}
-      {order && <Timeline order={order} />}
+      </QueryForm>
+      {code && (
+        <Suspense key={code} fallback={<TimelineSkeleton />}>
+          <Result code={code} />
+        </Suspense>
+      )}
     </Card>
   );
 }

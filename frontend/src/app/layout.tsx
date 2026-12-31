@@ -1,3 +1,6 @@
+import { ToastProvider } from "@/shared/ui/toast";
+import NavigationProgress from "@/shared/ui/navigation-progress";
+import { Suspense } from "react";
 import { getSession } from "@/modules/auth/session";
 import "@fontsource-variable/inter";
 import "./globals.css";
@@ -11,13 +14,17 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const signedIn = Boolean(await getSession());
   return (
     <html lang="en">
       <body>
-        <div className="max-w-[1320px] mx-auto px-5 pb-24 has-[[data-standalone]]:pb-0">
-          <Header signedIn={Boolean(await getSession())} />
-          <main>{children}</main>
-        </div>
+        <Suspense fallback={null}><NavigationProgress /></Suspense>
+        <ToastProvider signedIn={signedIn}>
+          <div className="max-w-[1320px] mx-auto px-5 pb-24 has-[[data-standalone]]:pb-0">
+            <Header signedIn={signedIn} />
+            <main>{children}</main>
+          </div>
+        </ToastProvider>
       </body>
     </html>
   );

@@ -1,11 +1,8 @@
 "use client";
-import { Button } from "@/shared/ui/button";
 
-export default function AdminError({ reset }: { reset: () => void }) {
-  return (
-    <div className="pad">
-      <p role="alert" className="mb-4">Unable to load the dashboard. Check your access and connection.</p>
-      <Button onClick={reset}>Try again</Button>
-    </div>
-  );
+import { LoadError } from "@/shared/ui/load-error";
+
+export default function ErrorPage({ reset }: { reset: () => void }) {
+  return <LoadError reset={reset} title="Unable to load the dashboard"
+    description="Check your access and connection." />;
 }

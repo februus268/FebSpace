@@ -1,4 +1,5 @@
 "use client";
+import { useToast } from "@/shared/ui/toast";
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -13,6 +14,7 @@ export type Document = Omit<Product, "createdAt" | "updatedAt" | "downloadCount"
 
 const field = "block mt-2 border rounded-xl py-3 px-4 w-full bg-white font-normal";
 export default function DocumentEditor({ document }: { document?: Document }) {
+  const notify = useToast();
   const [error, action, busy] = useActionState(saveDocument, "");
   const [title, setTitle] = useState(document?.title ?? "");
   const [price, setPrice] = useState(String(document?.price ?? 0));
@@ -38,10 +40,12 @@ export default function DocumentEditor({ document }: { document?: Document }) {
       const result = await uploadPublicMedia(form, folder);
       if ("error" in result) {
         setMediaError(result.error);
+        notify(result.error, "error");
         return;
       }
       if (folder === "covers") setCover(result.url);
       else setPreview(result.url);
+      notify(folder === "covers" ? "Cover uploaded." : "Preview uploaded.");
     } catch {
       setMediaError("Unable to upload the file. Check your connection and try again.");
     } finally {
@@ -127,7 +131,7 @@ export default function DocumentEditor({ document }: { document?: Document }) {
                 className="sr-only"
                 aria-labelledby="cover-upload-label"
                 aria-describedby="cover-upload-hint"
-                disabled={uploadingMedia.covers}
+                disabled={busy || uploadingMedia.covers}
                 onChange={event => {
                   const input = event.currentTarget;
                   const file = input.files?.[0];
@@ -157,7 +161,7 @@ export default function DocumentEditor({ document }: { document?: Document }) {
                 className="sr-only"
                 aria-labelledby="preview-upload-label"
                 aria-describedby="preview-upload-hint"
-                disabled={uploadingMedia.previews}
+                disabled={busy || uploadingMedia.previews}
                 onChange={event => {
                   const input = event.currentTarget;
                   const file = input.files?.[0];
@@ -191,14 +195,14 @@ export default function DocumentEditor({ document }: { document?: Document }) {
           <Button
             type="submit"
             variant="default"
-            disabled={busy || uploadingMedia.covers || uploadingMedia.previews}
+            loading={busy || uploadingMedia.covers || uploadingMedia.previews}
           >
             {busy ? "Saving…" : uploadingMedia.covers || uploadingMedia.previews ? "Uploading media…" : "Save document"}
           </Button>
           <Link href="/admin?view=products">Cancel</Link>
         </div>
       </form>
-      <aside>
+      <aside className="min-w-0">
         <h3>Shop preview</h3>
         <div className="bg-soft rounded-xl aspect-[4/3] my-4 overflow-hidden">
           {/^https?:\/\//.test(cover) && <img className="w-full h-full object-contain" src={cover} referrerPolicy="no-referrer" alt="" />}

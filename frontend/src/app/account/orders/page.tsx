@@ -1,3 +1,4 @@
+import { StatePanel } from "@/shared/ui/state-panel";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
@@ -55,10 +56,9 @@ export default async function Orders({
     <Card className="pad">
       <h2 className="mb-5">My orders</h2>
       {!orders.length && (
-        <p className="py-6 text-subtle">
-          {page === 1 ? "You have no orders yet. " : "No more orders. "}
-          <Link className="text-brand" href="/shop">Browse the shop</Link>
-        </p>
+        <StatePanel title={page === 1 ? "No orders yet" : "No more orders"}
+          description="Your purchases and downloads appear here."
+          href={page === 1 ? "/shop" : "/account/orders"} label={page === 1 ? "Browse the shop" : "First page"} />
       )}
       {orders.slice(0, size).map((order) => (
         <article

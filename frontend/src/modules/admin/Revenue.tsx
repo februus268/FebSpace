@@ -1,6 +1,6 @@
+import { QueryForm } from "@/shared/ui/query-form";
 import { adminApi } from "./api";
 import { Card } from "@/shared/ui/card";
-import { Button } from "@/shared/ui/button";
 
 type Report = {
   month: string;
@@ -29,13 +29,12 @@ export default async function Revenue({ month }: { month?: string }) {
         <Card className="pad">
           <div className="between flex-wrap gap-3">
             <h2>Net revenue</h2>
-            <form className="row flex-wrap">
+            <QueryForm action="/admin" label="View" className="row flex-wrap">
               <input type="month" name="month" aria-label="Revenue month" defaultValue={report.month}
                 className="border rounded-full px-4 h-11" required />
-              <Button type="submit">View</Button>
-            </form>
+            </QueryForm>
           </div>
-          <p className="font-semibold text-3xl sm:text-4xl my-6">{amount(daily.reduce((a, b) => a + b, 0))}</p>
+          <p className="break-all font-semibold text-3xl sm:text-4xl my-6">{amount(daily.reduce((a, b) => a + b, 0))}</p>
           <div className="flex items-end gap-1 h-44 border-b" aria-label="Daily net revenue">
             {daily.map((n, i) => (
               <div key={i} title={`${i + 1} · ${amount(n)}`}

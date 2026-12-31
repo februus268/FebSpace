@@ -1,3 +1,5 @@
+import { StatePanel } from "@/shared/ui/state-panel";
+import { NoticeOnMount } from "@/shared/ui/toast";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LayoutDashboard, FileText, ReceiptText, UserRound, BookOpen, Plus } from "lucide-react";
@@ -59,14 +61,14 @@ async function Records({ view, page = 1, recent = false }: { view: string; page?
   return (
     <Card className="pad">
       {recent && <div className="between mb-4"><h2>Recent orders</h2><Link href="/admin?view=orders">See all</Link></div>}
-      {!rows.length && <p className="note">No records to display.</p>}
+      {!rows.length && <StatePanel title="No records yet" description="Refresh this view to check for new records." />}
       {rows.slice(0, size).map(row => (
         <div className="between gap-3 py-4 border-b flex-wrap" key={row.id}>
           <div className="min-w-0 break-words">
             <h3>{row.title}</h3><p className="note">{row.detail}</p>
             {row.note && <p className="note mt-1">{row.note}</p>}
           </div>
-          <div className="row">
+          <div className="row min-w-0 flex-wrap break-words">
             <b>{row.value}</b>
             {view === "products" && <Button asChild><Link href={`/admin?view=products&edit=${row.id}`}>Edit</Link></Button>}
           </div>
@@ -105,7 +107,7 @@ export default function Dashboard({ params }: { params: AdminParams }) {
       <Card className="p-3 flex overflow-auto lg:block lg:sticky lg:top-5">
         {sections.map(([key, label, Icon]) => (
           <Link key={key} href={"/admin?view=" + key} aria-current={view === key ? "page" : undefined}
-            className="row rounded-xl px-3 py-3 text-subtle aria-current:bg-soft aria-current:text-ink hover:bg-soft">
+            className="row shrink-0 rounded-xl px-3 py-3 text-subtle aria-current:bg-soft aria-current:text-ink hover:bg-soft">
             <Icon size={17} />{label}
           </Link>
         ))}
@@ -119,7 +121,7 @@ export default function Dashboard({ params }: { params: AdminParams }) {
                 <Link href="/admin?view=products&edit=new"><Plus size={16} />New document</Link>
               </Button>
             </div>
-            {params.saved === "1" && <p role="status">Document saved.</p>}
+            {params.saved === "1" && <NoticeOnMount message="Document saved." />}
             {view === "overview" ? (
               <><Revenue month={params.month} /><Records view="orders" recent /></>
             ) : <Records view={view} page={Number.isInteger(page) && page > 0 && page < 140000000 ? page : 1} />}
