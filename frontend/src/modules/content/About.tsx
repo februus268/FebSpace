@@ -32,7 +32,7 @@ const questions = [
   ],
   ["Which payment methods work?", "Instant VietQR bank transfer via PayOS.", "/shop"],
 ];
-export default function About() {
+export default function About({ published }: { published: number | null }) {
   const notify = useToast();
   const [copied, setCopied] = useState(false);
   const [contact, setContact] = useState<Contact>({
@@ -99,7 +99,7 @@ export default function About() {
               </div>
               <div className="grid sm:grid-cols-3 gap-4 border-t border-line pt-6">
                 {[
-                  ["10+", "Documents Published"],
+                  [published ?? "—", published === 1 ? "Document Published" : "Documents Published"],
                   ["100%", "Automated Email Delivery"],
                   ["Free", "Lifetime Updates ($0)"],
                 ].map(([value, label]) => (

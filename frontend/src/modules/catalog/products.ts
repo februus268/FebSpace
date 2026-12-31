@@ -37,3 +37,15 @@ export async function findProduct(slug?: string, id?: string) {
     throw error;
   }
 }
+
+// The catalog API returns up to 100 items per page without a total.
+export const countPublishedProducts = unstable_cache(async () => {
+  const limit = 100;
+  let total = 0;
+  while (true) {
+    const items = await fetchList(`limit=${limit}&offset=${total}`);
+    if (!Array.isArray(items)) throw new Error("Invalid catalog response.");
+    total += items.length;
+    if (items.length < limit) return total;
+  }
+}, [source, "catalog-count"], options);
