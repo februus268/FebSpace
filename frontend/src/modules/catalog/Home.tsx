@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { PopularSkeleton, ProductGridSkeleton } from "./Skeletons";
 import { Card as Panel } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
-import { MotionReveal } from "@/shared/ui/motion-reveal";
+import { HomeHero } from "./HomeHero";
+import { MagicCard } from "@/shared/magicui/magic-card";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card } from "./Card";
@@ -63,24 +64,7 @@ export default function Home() {
   return (
     <>
       <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)] gap-5">
-        <Panel asChild>
-          <section className="store-intro">
-            <div className="relative z-10">
-              <h1>Study notes<br /> &amp; templates</h1>
-              <p className="mt-5 mb-7 text-base sm:text-lg leading-relaxed max-w-[34ch] text-subtle">
-                Explore my system design notes, plan your semester or start a résumé with an editable template.
-              </p>
-              <Button asChild variant="default">
-                <Link href="/shop">Browse the shop <ArrowRight size={18} /></Link>
-              </Button>
-            </div>
-            <MotionReveal className="paper-stack">
-              <img src="/art/home2.webp" alt="" width={552} height={781} />
-              <img src="/art/home0.webp" alt="A page on caching from the system design notes"
-                width={552} height={781} fetchPriority="high" />
-            </MotionReveal>
-          </section>
-        </Panel>
+        <HomeHero />
         <Panel asChild>
           <section className="p-5 sm:p-7 flex flex-col gap-4">
             <h2>Most downloaded</h2>
@@ -94,12 +78,12 @@ export default function Home() {
       <Section title="Shop by category" link="All categories" />
       <div className="grid grid-cols-2 lg:grid-cols-[1fr_1.3fr_1.3fr_1fr] gap-3 sm:gap-5">
         {Object.entries(categories).map(([code, name]) => (
-          <Panel asChild key={code}>
+          <MagicCard key={code}>
             <Link href={"/shop?category=" + code} className="category-card">
               <h3 className="category-label">{name}</h3>
               <img alt="" loading="lazy" decoding="async" src={"/art/home" + artwork[code as keyof typeof artwork] + ".webp"} />
             </Link>
-          </Panel>
+          </MagicCard>
         ))}
       </div>
       <Suspense fallback={<>

@@ -1,4 +1,5 @@
 "use client";
+import { NumberTicker } from "@/shared/magicui/number-ticker";
 import { useToast } from "@/shared/ui/toast";
 import { Card as Panel } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
@@ -103,7 +104,7 @@ export default function About({ published }: { published: number | null }) {
                   ["Free", "Lifetime updates"],
                 ].map(([value, label]) => (
                   <div key={label}>
-                    <strong className="block text-3xl mb-1">{value}</strong>
+                    <strong className="block text-3xl mb-1">{typeof value === "number" ? <NumberTicker value={value} /> : value}</strong>
                     <span className="note">{label}</span>
                   </div>
                 ))}

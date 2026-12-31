@@ -1,0 +1,10 @@
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card[data-slot="card"]:hover {
+    --spot: 220px circle at var(--spot-x, -220px) var(--spot-y, -220px);
+    border-color: transparent;
+    background:
+      radial-gradient(var(--spot), rgb(37 99 235 / 9%), transparent) padding-box,
+      linear-gradient(var(--color-card) 0 0) padding-box,
+      radial-gradient(var(--spot), var(--color-brand), #93c5fd, var(--color-line)) border-box;
+  }
+}

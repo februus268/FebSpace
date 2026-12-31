@@ -1,4 +1,5 @@
 "use client";
+import { NumberTicker } from "@/shared/magicui/number-ticker";
 
 import { Card as Panel } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
@@ -42,7 +43,7 @@ export default function Gallery({ item, owned, pending }: { item: Product; owned
             {[["Downloads", item.downloadCount], ["Last updated", updated]].map(([label, value]) => (
               <div className="grid gap-1" key={label}>
                 <dt className="note">{label}</dt>
-                <dd className="font-medium tabular-nums">{value}</dd>
+                <dd className="font-medium tabular-nums">{typeof value === "number" ? <NumberTicker value={value} /> : value}</dd>
               </div>
             ))}
           </dl>

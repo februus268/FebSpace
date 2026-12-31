@@ -1,4 +1,4 @@
-import { Card as Panel } from "@/shared/ui/card";
+import { MagicCard } from "@/shared/magicui/magic-card";
 import { Button } from "@/shared/ui/button";
 import Link from "next/link";
 import { categories, money, productUrl, type Product } from "./data";
@@ -6,7 +6,7 @@ import { Cover } from "./Cover";
 
 export function Card({ item }: { item: Product }) {
   return (
-    <Panel asChild>
+    <MagicCard>
       <article className="product-card h-full p-2 flex flex-col relative min-w-0">
         <div className="rounded-xl bg-soft overflow-hidden aspect-[4/3]">
           <Cover item={item} />
@@ -33,6 +33,6 @@ export function Card({ item }: { item: Product }) {
           </div>
         </div>
       </article>
-    </Panel>
+    </MagicCard>
   );
 }
