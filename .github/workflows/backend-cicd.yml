@@ -10,6 +10,10 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - ".github/workflows/backend-cicd.yml"
+
+permissions:
+  contents: read
 
 jobs:
   test-and-deploy:
@@ -29,7 +33,7 @@ jobs:
         ports:
           - 5433:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U febspace_user -d febspace_db"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -46,29 +50,39 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: "21"
           distribution: "temurin"
 
       - name: Setup Gradle & Cache
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Run Backend Tests (CI)
         env:
-          DB_HOST: localhost
-          DB_PORT: 5433
-          DB_NAME: febspace_db
+          # Only the local CI service runs without TLS. Neon still requires SSL.
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/febspace_db?sslmode=disable
           DB_USER: febspace_user
           DB_PASSWORD: test_password
           REDIS_HOST: localhost
           REDIS_PORT: 6379
           JWT_SECRET: ci-test-jwt-secret-key-at-least-32-chars-long
+          # Spring validates OAuth registrations at startup. Tests use no live providers.
+          GOOGLE_CLIENT_ID: ci-google
+          GOOGLE_CLIENT_SECRET: ci-google-placeholder
+          GITHUB_CLIENT_ID: ci-github
+          GITHUB_CLIENT_SECRET: ci-github-placeholder
+          MAIL_HOST: localhost
+          MAIL_USERNAME: noreply@example.test
         run: ./gradlew test --no-daemon
 
       - name: Trigger Render Deploy (CD)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          : "${RENDER_DEPLOY_HOOK:?Missing RENDER_DEPLOY_HOOK secret}"
+          curl -fsS -o /dev/null -X POST "$RENDER_DEPLOY_HOOK"
