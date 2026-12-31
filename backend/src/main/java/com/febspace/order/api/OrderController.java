@@ -50,14 +50,15 @@ public class OrderController {
     private final PayOSGateway gateway;
     private final PrivateFileStorage storage;
 
-    public record PlaceOrderRequest(@NotNull(message = "Product ID is required.") UUID productId) {}
+    public record PlaceOrderRequest(@NotNull(message = "Product ID is required.") UUID productId,
+            @jakarta.validation.constraints.Size(max=32) String voucherCode) {}
 
     @PostMapping
     public ResponseEntity<ApiResponse<OrderDetails>> placeOrder(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody PlaceOrderRequest request) throws SQLException {
         UUID userId = UUID.fromString(jwt.getSubject());
         limits.check("buy", jwt.getSubject(), 20, 60);
-        var result = orderService.placeOrResumeOrder(userId, request.productId());
+        var result = orderService.placeOrResumeOrder(userId, request.productId(), request.voucherCode());
         // The order and payment have committed before any external request.
         if (result.order().priceChanged()) {
             var previous = result.order();

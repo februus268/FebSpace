@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class OrderService {
 
+    private final Vouchers vouchers;
     private final OrdersQueries ordersQueries;
     private final ProductsQueries productsQueries;
     private final UsersQueries usersQueries;
@@ -30,14 +31,14 @@ public class OrderService {
 
     public record OrderDetails(UUID id, String orderCode, UUID productId, long amount, String status,
             OffsetDateTime expiresAt, OffsetDateTime completedAt, OffsetDateTime createdAt, PaymentDetails payment,
-            String productTitle, boolean refunded, long currentPrice) {
+            String productTitle, boolean refunded, long currentPrice, Vouchers.Discount voucher) {
         public boolean priceChanged() {
             return "PENDING".equals(status) && amount != currentPrice;
         }
 
         public OrderDetails withPayment(PaymentDetails details) {
             return new OrderDetails(id, orderCode, productId, amount, status, expiresAt, completedAt, createdAt,
-                    details, productTitle, refunded, currentPrice);
+                    details, productTitle, refunded, currentPrice, voucher);
         }
     }
 
@@ -62,19 +63,28 @@ public class OrderService {
 
     @Transactional(rollbackFor = Exception.class)
     public UUID placeOrder(UUID userId, UUID productId) throws SQLException {
-        return tryCreateOrder(userId, productId).orElseThrow(() ->
+        return tryCreateOrder(userId, productId, null).orElseThrow(() ->
                 new IllegalStateException("Unable to create the order. You may have already ordered or own this document."));
     }
 
     @Transactional(rollbackFor = Exception.class)
     public Placement placeOrResumeOrder(UUID userId, UUID productId) throws SQLException {
+        return placeOrResumeOrder(userId, productId, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Placement placeOrResumeOrder(UUID userId, UUID productId, String voucherCode) throws SQLException {
         requireCustomer(userId);
-        var created = tryCreateOrder(userId, productId);
+        String code = Vouchers.normalize(voucherCode);
+        var created = tryCreateOrder(userId, productId, code);
         // A concurrent checkout may have created the pending order first.
         UUID id = created.isPresent() ? created.get() : ordersQueries.getPendingOrderId(userId, productId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
                         "This product is unavailable or already purchased."));
         var order = findOwnedOrder(userId, id);
+        if (code != null && (order.voucher() == null || !code.equals(order.voucher().code()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot change the voucher of a pending payment.");
+        }
         // Orders created before the payment integration may not have a payment yet.
         if (order.amount() > 0 && order.payment() == null) {
             paymentService.preparePayment(id);
@@ -89,12 +99,16 @@ public class OrderService {
         if (!previous.priceChanged() || ordersQueries.cancelUnpaidOrder(previous.id(), userId).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order changed. Check My orders.");
         }
-        return placeOrResumeOrder(userId, previous.productId());
+        return placeOrResumeOrder(userId, previous.productId(),
+                previous.voucher() == null || previous.currentPrice() == 0 ? null : previous.voucher().code());
     }
 
-    private Optional<UUID> tryCreateOrder(UUID userId, UUID productId) throws SQLException {
+    private Optional<UUID> tryCreateOrder(UUID userId, UUID productId, String code) throws SQLException {
         String orderCode = "FS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         var order = ordersQueries.createOrder(orderCode, userId, productId);
+        if (order.isPresent() && code != null) {
+            vouchers.apply(order.get().id(), code, order.get().amount());
+        }
         if (order.isPresent() && "COMPLETED".equals(order.get().status())) {
             productsQueries.incrementDownloadCount(productId)
                     .orElseThrow(() -> new IllegalStateException("Unable to update the download count for this document."));
@@ -158,12 +172,14 @@ public class OrderService {
     private OrderDetails findOwnedOrder(UUID userId, UUID orderId) throws SQLException {
         var row = ownedOrder(userId, orderId);
         var payment = row.amount() > 0 ? paymentService.getPayment(orderId) : null;
-        if (payment != null && "PENDING".equals(row.status()) && row.amount() != row.currentPrice()) {
+        var voucher = vouchers.forOrder(row.id(), row.amount());
+        long currentPrice = Vouchers.currentPrice(voucher, row.currentPrice());
+        if (payment != null && "PENDING".equals(row.status()) && row.amount() != currentPrice) {
             payment = new PaymentDetails(payment.status(), payment.payosOrderCode(), null, null);
         }
         return new OrderDetails(row.id(), row.orderCode(), row.productId(), row.amount(), row.status(),
                 row.expiresAt(), row.completedAt(), row.createdAt(),
-                payment, row.productTitle(), row.refunded(), row.currentPrice());
+                payment, row.productTitle(), row.refunded(), currentPrice, voucher);
     }
 
     private OrdersQueries.GetOrderByIdRow ownedOrder(UUID userId, UUID orderId) throws SQLException {

@@ -309,4 +309,102 @@ class OrderControllerTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ledger_transactions WHERE order_id=?",Integer.class,id)).isOne();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM delivery_jobs WHERE order_id=?",Integer.class,id)).isOne();
     }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder put(String path) {
+        return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path)
+                .header("X-FebSpace-Key","a".repeat(64)).header(HttpHeaders.AUTHORIZATION,token)
+                .contentType(MediaType.APPLICATION_JSON);
+    }
+
+    @Test
+    void wishlistAndHistoryArePrivateDeduplicatedAndPublishedOnly() throws Exception {
+        String other = login("other@example.org","CUSTOMER");
+        for (String path : new String[]{"/api/v1/me/wishlist","/api/v1/me/recent"}) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            for (int i=0;i<2;i++) mvc.perform(put(path+"/"+productId)).andExpect(status().isOk());
+            mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION,token))
+                    .andExpect(jsonPath("$.data.length()").value(1))
+                    .andExpect(jsonPath("$.data[0].storageKey").doesNotExist());
+            mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION,other)).andExpect(jsonPath("$.data.length()").value(0));
+        }
+        jdbc.update("UPDATE products SET status='ARCHIVED' WHERE id=?",productId);
+        mvc.perform(get("/api/v1/me/wishlist").header(HttpHeaders.AUTHORIZATION,token))
+                .andExpect(jsonPath("$.data.length()").value(0));
+        mvc.perform(put("/api/v1/me/recent/"+productId)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void relatedAndSeoExcludeDraftsAndPrivateFields() throws Exception {
+        jdbc.update("UPDATE products SET status='ARCHIVED' WHERE id<>?",productId);
+        jdbc.update("""
+                INSERT INTO products(title,slug,description,category,price,storage_key,status)
+                VALUES ('Hidden','hidden','Example','TECH',0,'secret','DRAFT'),
+                       ('Other','other','Example','TECH',0,'secret','PUBLISHED'),
+                       ('Career','career','Example','CAREER',0,'secret','PUBLISHED')
+                """);
+        String path="/api/v1/products/"+productId;
+        mvc.perform(get(path+"/related")).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].slug").value("other"))
+                .andExpect(jsonPath("$.data[0].storageKey").doesNotExist());
+        mvc.perform(get("/api/v1/products/seo/index")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(3));
+        mvc.perform(get(path+"/seo")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.jsonLd.offers.price").value(59000))
+                .andExpect(jsonPath("$.data.jsonLd.aggregateRating").doesNotExist());
+        jdbc.update("UPDATE products SET status='DRAFT' WHERE id=?",productId);
+        mvc.perform(get(path+"/seo")).andExpect(status().isNotFound());
+        mvc.perform(get(path+"/related")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void onlyOwnersCanReviewAndRefundsRemoveRatings(@Autowired com.febspace.payment.internal.PaymentService payments)
+            throws Exception {
+        String path="/api/v1/me/reviews/"+productId;
+        String read="/api/v1/products/"+productId+"/reviews";
+        String review="{\"rating\":5,\"body\":\"Very useful\"}";
+        UUID id=UUID.fromString(createOrder());
+        mvc.perform(put(path).content(review)).andExpect(status().isForbidden());
+        long code=jdbc.queryForObject("SELECT payos_order_code FROM payments WHERE order_id=?",Long.class,id);
+        payments.confirmPayment(code,59000,"review-ref","{}");
+        mvc.perform(put(path).content("{\"rating\":6,\"body\":\"Test\"}")).andExpect(status().isBadRequest());
+        mvc.perform(put(path).content(review)).andExpect(status().isOk());
+        mvc.perform(put(path).content(review.replace("5","4"))).andExpect(status().isOk());
+        mvc.perform(get(read)).andExpect(jsonPath("$.data.reviewCount").value(1))
+                .andExpect(jsonPath("$.data.ratingValue").value(4))
+                .andExpect(jsonPath("$.data.items[0].email").doesNotExist());
+        jdbc.update("INSERT INTO ledger_transactions(order_id,entry_type,description) VALUES (?,'REFUND','Test')",id);
+        mvc.perform(get(read)).andExpect(jsonPath("$.data.reviewCount").value(0));
+        mvc.perform(put(path).content(review)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void discountedAmountMatchesPaymentAndLedgerAndAdminAnalytics(
+            @Autowired com.febspace.payment.internal.PaymentService payments) throws Exception {
+        String admin=login("store@example.org","ADMIN");
+        String report="/api/v1/admin/analytics";
+        mvc.perform(get(report).header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/admin/vouchers").header(HttpHeaders.AUTHORIZATION,admin)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                {"code":"save20","percentOff":20,"maxUses":1,"expiresAt":"2099-01-01T00:00:00Z"}
+                """)).andExpect(status().isOk());
+        when(gateway.checkout(anyLong(),eq(47200L),anyLong(),anyBoolean()))
+                .thenReturn(new PayOSGateway.Link("https://example.org/discount","discount-qr"));
+        String request="{\"productId\":\""+productId+"\",\"voucherCode\":\"SAVE20\"}";
+        for (int i=0;i<2;i++) {
+            mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION,token)
+                    .contentType(MediaType.APPLICATION_JSON).content(request))
+                    .andExpect(status().is2xxSuccessful()).andExpect(jsonPath("$.data.amount").value(47200))
+                    .andExpect(jsonPath("$.data.currentPrice").value(47200))
+                    .andExpect(jsonPath("$.data.voucher.listPrice").value(59000))
+                    .andExpect(jsonPath("$.data.payment.qrCode").value("discount-qr"));
+        }
+        verify(gateway,times(1)).checkout(anyLong(),eq(47200L),anyLong(),eq(false));
+        long code=jdbc.queryForObject("SELECT payos_order_code FROM payments WHERE amount=47200",Long.class);
+        payments.confirmPayment(code,47200,"discount-ref","{}");
+        mvc.perform(get(report).header(HttpHeaders.AUTHORIZATION,admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.netRevenue").value(47200))
+                .andExpect(jsonPath("$.data.discounts[0].savings").value(11800));
+        mvc.perform(get("/api/v1/admin/vouchers").header(HttpHeaders.AUTHORIZATION,admin))
+                .andExpect(jsonPath("$.data[0].redeemed").value(1));
+    }
 }
