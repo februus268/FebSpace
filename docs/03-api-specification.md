@@ -47,6 +47,7 @@ Các loại hợp lệ gồm TECH, ACADEMIC, TEMPLATE, CAREER. Trạng thái g�
 | --- | --- | --- |
 | POST /orders | CUSTOMER | Nhận duy nhất productId. Trả 201 khi tạo mới hoặc 200 khi tiếp tục đơn còn hiệu lực |
 | GET /orders | CUSTOMER | Đơn của người đăng nhập, mới nhất trước. Có tên tài liệu hiện tại (productTitle) và cờ hoàn tiền (refunded). Hỗ trợ limit và offset |
+| GET /orders/track/{code} | CUSTOMER | Tra cứu mã FS-XXXXXXXX của chính người đăng nhập. Trả thời điểm tạo, thanh toán, hoàn thành và gửi email nếu có. Trả 404 nếu không tìm thấy hoặc thuộc tài khoản khác |
 | GET /orders/{id} | Chủ đơn | Trả trạng thái hiện tại và thời hạn để client kiểm tra sau khi quét QR |
 | GET /orders/product/{productId} | CUSTOMER | Đơn chờ hoặc đã hoàn thành của người đăng nhập, trả null nếu chưa có |
 | GET /orders/payment/{code} | Chủ đơn | Tra cứu đơn bằng orderCode của PayOS sau khi quay về |

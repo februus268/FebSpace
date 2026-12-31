@@ -88,6 +88,41 @@ class OrderControllerTest {
         return "{\"productId\":\"" + productId + "\"}";
     }
 
+    @Test
+    void trackingIsScopedToBuyerAndReportsOnlyRecordedEvents() throws Exception {
+        UUID id = UUID.fromString(createOrder());
+        String code = jdbc.queryForObject("SELECT order_code FROM orders WHERE id = ?", String.class, id);
+        String path = ORDERS + "/track/" + code.toLowerCase(java.util.Locale.ROOT);
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.orderCode").value(code))
+                .andExpect(jsonPath("$.data.productTitle").value("Guide"))
+                .andExpect(jsonPath("$.data.amount").value(59000))
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.createdAt").exists())
+                .andExpect(jsonPath("$.data.paidAt").doesNotExist())
+                .andExpect(jsonPath("$.data.deliveredAt").doesNotExist())
+                .andExpect(jsonPath("$.data.payment").doesNotExist());
+        String other = login(UUID.randomUUID() + "@example.org", "CUSTOMER");
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, other)).andExpect(status().isNotFound());
+        mvc.perform(get(ORDERS + "/track/unknown").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void freeOrderTracksEmailWithoutInventingPayment() throws Exception {
+        jdbc.update("UPDATE products SET price = 0 WHERE id = ?", productId);
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
+                .contentType(MediaType.APPLICATION_JSON).content(body())).andExpect(status().isCreated());
+        String code = jdbc.queryForObject("UPDATE orders SET delivered_at = clock_timestamp() WHERE product_id = ? RETURNING order_code",
+                String.class, productId);
+        mvc.perform(get(ORDERS + "/track/" + code).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.data.completedAt").exists())
+                .andExpect(jsonPath("$.data.paidAt").doesNotExist())
+                .andExpect(jsonPath("$.data.deliveredAt").exists());
+    }
+
     private String createOrder() throws Exception {
         mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON).content(body()))

@@ -90,3 +90,13 @@ WHERE user_id = $1 AND product_id = $2
 -- name: GetReturnedOrder :one
 SELECT o.id FROM orders o JOIN payments p ON p.order_id = o.id
 WHERE o.user_id = $1 AND p.payos_order_code = $2;
+
+-- name: TrackUserOrder :one
+SELECT o.id, o.order_code, p.title AS product_title, o.amount, o.status,
+       o.created_at, o.completed_at, o.delivered_at, pay.paid_at,
+       EXISTS (SELECT 1 FROM ledger_transactions l
+               WHERE l.order_id = o.id AND l.entry_type = 'REFUND') AS refunded
+FROM orders o
+JOIN products p ON p.id = o.product_id
+LEFT JOIN payments pay ON pay.order_id = o.id
+WHERE o.user_id = $1 AND o.order_code = $2;

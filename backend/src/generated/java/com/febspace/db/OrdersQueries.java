@@ -536,4 +536,61 @@ public class OrdersQueries {
 
         return Optional.of(ret);
     }
+
+    private static final String trackUserOrder = """
+        -- name: TrackUserOrder :one
+        SELECT o.id, o.order_code, p.title AS product_title, o.amount, o.status,
+               o.created_at, o.completed_at, o.delivered_at, pay.paid_at,
+               EXISTS (SELECT 1 FROM ledger_transactions l
+                       WHERE l.order_id = o.id AND l.entry_type = 'REFUND') AS refunded
+        FROM orders o
+        JOIN products p ON p.id = o.product_id
+        LEFT JOIN payments pay ON pay.order_id = o.id
+        WHERE o.user_id = ? AND o.order_code = ?
+        """;
+
+    public record TrackUserOrderRow(
+        @NonNull UUID id,
+        @NonNull String orderCode,
+        @NonNull String productTitle,
+        long amount,
+        @NonNull String status,
+        @NonNull OffsetDateTime createdAt,
+        @Nullable OffsetDateTime completedAt,
+        @Nullable OffsetDateTime deliveredAt,
+        @Nullable OffsetDateTime paidAt,
+        boolean refunded
+    ) {}
+
+    public Optional<TrackUserOrderRow> trackUserOrder(
+        @NonNull UUID userId,
+        @NonNull String orderCode
+    ) throws SQLException {
+        var stmt = conn.prepareStatement(trackUserOrder);
+        stmt.setObject(1, userId);
+        stmt.setString(2, orderCode);
+
+        var results = stmt.executeQuery();
+        if (!results.next()) {
+            return Optional.empty();
+        }
+
+        var ret = new TrackUserOrderRow(
+            results.getObject(1, UUID.class),
+            results.getString(2),
+            results.getString(3),
+            results.getLong(4),
+            results.getString(5),
+            results.getObject(6, OffsetDateTime.class),
+            results.getObject(7, OffsetDateTime.class),
+            results.getObject(8, OffsetDateTime.class),
+            results.getObject(9, OffsetDateTime.class),
+            results.getBoolean(10)
+        );
+        if (results.next()) {
+            throw new SQLException("expected one row in result set, but got many");
+        }
+
+        return Optional.of(ret);
+    }
 }

@@ -79,6 +79,12 @@ public class OrderController {
         return ApiResponse.ok("Orders retrieved successfully.", orders);
     }
 
+    @GetMapping("/track/{code}")
+    public ApiResponse<OrderService.Tracking> trackOrder(@AuthenticationPrincipal Jwt jwt, @PathVariable String code)
+            throws SQLException {
+        return ApiResponse.ok("Order tracking.", orderService.trackOrder(UUID.fromString(jwt.getSubject()), code));
+    }
+
     @GetMapping("/product/{productId}")
     public ApiResponse<OrderDetails> forProduct(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID productId)
             throws SQLException {

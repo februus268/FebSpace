@@ -45,6 +45,19 @@ public class OrderService {
             String status, OffsetDateTime expiresAt, OffsetDateTime completedAt, OffsetDateTime createdAt,
             boolean refunded) {}
 
+    public record Tracking(UUID id, String orderCode, String productTitle, long amount, String status,
+            OffsetDateTime createdAt, OffsetDateTime completedAt, OffsetDateTime paidAt,
+            OffsetDateTime deliveredAt, boolean refunded) {}
+
+    @Transactional(readOnly = true)
+    public Tracking trackOrder(UUID userId, String code) throws SQLException {
+        requireCustomer(userId);
+        var row = ordersQueries.trackUserOrder(userId, code.trim().toUpperCase(java.util.Locale.ROOT))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found."));
+        return new Tracking(row.id(), row.orderCode(), row.productTitle(), row.amount(), row.status(),
+                row.createdAt(), row.completedAt(), row.paidAt(), row.deliveredAt(), row.refunded());
+    }
+
     public record Placement(OrderDetails order, boolean created) {}
 
     @Transactional(rollbackFor = Exception.class)
