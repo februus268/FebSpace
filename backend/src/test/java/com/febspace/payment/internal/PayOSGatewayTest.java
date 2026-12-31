@@ -119,4 +119,13 @@ class PayOSGatewayTest {
         assertThat(failure.getStatusCode().value()).isEqualTo(503);
         assertThrows(ResponseStatusException.class, () -> disabled.verify("{}"));
     }
+
+    @Test
+    void reconcilesExactPaidTransactionAndRejectsPriceMismatch() {
+        server.createContext("/v2/payment-requests", exchange -> respond(exchange, Map.of(
+                "orderCode", CODE, "amount",59000,"amountPaid",59000,"amountRemaining",0,"status","PAID",
+                "transactions",List.of(Map.of("reference","TX001","amount",59000)))));
+        assertThat(gateway.paidTransaction(CODE,59000).reference()).isEqualTo("TX001");
+        assertThrows(ResponseStatusException.class, () -> gateway.paidTransaction(CODE,1000));
+    }
 }

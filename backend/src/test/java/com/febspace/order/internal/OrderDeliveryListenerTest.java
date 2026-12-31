@@ -27,7 +27,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@SpringBootTest(properties = "febspace.order.cleanup.enabled=false")
+@SpringBootTest(properties = {"febspace.order.cleanup.enabled=false","spring.mail.host=localhost","spring.mail.username=test@example.test","febspace.resend.api-key="})
 class OrderDeliveryListenerTest {
 
     private static final String SCHEMA = "delivery_test_" + UUID.randomUUID().toString().replace("-", "");
@@ -117,5 +117,22 @@ class OrderDeliveryListenerTest {
         verify(mailSender, times(0)).send(any(MimeMessage.class));
         assertThat(jdbc.queryForObject("SELECT delivered_at FROM orders WHERE id = ?", Object.class, orderId))
                 .isNull();
+    }
+
+    @Test
+    void retriesStopAfterFourAttemptsAndOnlyOwnerCanRequeue(@Autowired DeliveryQueue queue) throws Exception {
+        when(privateFileStorage.loadAsBytes(KEY)).thenThrow(new java.io.IOException("Missing file"));
+        for (int i=1; i<=4; i++) {
+            jdbc.update("UPDATE delivery_jobs SET next_attempt=now() WHERE order_id=?",orderId);
+            listener.onOrderCompleted(new OrderCompletedEvent(orderId));
+            assertThat(jdbc.queryForObject("SELECT state FROM delivery_jobs WHERE order_id=?",String.class,orderId))
+                    .isEqualTo(i==4 ? "FAILED" : "WAITING");
+            assertThat(queue.claim(orderId)).isNull();
+        }
+        var owner = jdbc.queryForObject("SELECT user_id FROM orders WHERE id=?",UUID.class,orderId);
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> queue.resend(UUID.randomUUID(),orderId));
+        queue.resend(owner,orderId);
+        assertThat(queue.claim(orderId).attempt()).isOne();
     }
 }

@@ -141,6 +141,32 @@ public class PayOSGateway {
         }
     }
 
+    public Notification paidTransaction(long code, long amount) {
+        if (code <= 0 || amount <= 0 || checksumKey.isBlank() || client.getOptions().getApiKey().isBlank())
+            throw unavailable();
+        try {
+            PaymentLink link = client.paymentRequests().get(code);
+            if (!Long.valueOf(code).equals(link.getOrderCode()) || !Long.valueOf(amount).equals(link.getAmount()))
+                throw conflict();
+            if (link.getStatus() != PaymentLinkStatus.PAID) {
+                if (!Long.valueOf(0).equals(link.getAmountPaid())) throw conflict();
+                return null;
+            }
+            if (!Long.valueOf(amount).equals(link.getAmountPaid()) || !Long.valueOf(0).equals(link.getAmountRemaining())
+                    || link.getTransactions() == null || link.getTransactions().size() != 1) throw conflict();
+            var tx = link.getTransactions().getFirst();
+            if (!Long.valueOf(amount).equals(tx.getAmount()) || tx.getReference() == null
+                    || tx.getReference().isBlank() || tx.getReference().length() > 100) throw conflict();
+            return new Notification(code, amount, tx.getReference());
+        } catch (PayOSException ex) {
+            throw unavailable();
+        }
+    }
+
+    private static ResponseStatusException conflict() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Payment requires review.");
+    }
+
     public Notification verify(String rawBody) {
         if (checksumKey.isBlank()) {
             throw unavailable();

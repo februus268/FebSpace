@@ -294,4 +294,19 @@ class OrderControllerTest {
         mvc.perform(get(ORDERS).param("limit", "101").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void reconcilesMissingWebhookOnce(@Autowired com.febspace.payment.internal.Reconciliation reconciliation)
+            throws Exception {
+        UUID id = UUID.fromString(createOrder());
+        long code = jdbc.queryForObject("""
+                UPDATE payments SET created_at=now()-interval '2 minutes' WHERE order_id=? RETURNING payos_order_code
+                """,Long.class,id);
+        when(gateway.paidTransaction(code,59000L)).thenReturn(new PayOSGateway.Notification(code,59000L,"ref-"+id));
+        reconciliation.poll();
+        reconciliation.check(code,59000L);
+        assertThat(jdbc.queryForObject("SELECT status FROM orders WHERE id=?",String.class,id)).isEqualTo("COMPLETED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ledger_transactions WHERE order_id=?",Integer.class,id)).isOne();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM delivery_jobs WHERE order_id=?",Integer.class,id)).isOne();
+    }
 }

@@ -21,7 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
+@SpringBootTest(properties={"spring.mail.host=localhost","spring.mail.username=test@example.test","febspace.resend.api-key="})
 @AutoConfigureMockMvc
 @Transactional // Roll back test data after each test.
 class AuthServiceTest {
@@ -175,5 +175,34 @@ class AuthServiceTest {
     private void assertLoginRejected(String email, String password) {
         var error = assertThrows(IllegalArgumentException.class, () -> authService.login(email, password));
         assertEquals("Invalid email or password.", error.getMessage());
+    }
+
+    @Test
+    void verificationAndResetAreSingleUseAndResetRevokesSessions(@Autowired AccountLinks links) throws Exception {
+        String email = UUID.randomUUID()+"@example.test";
+        String password = "temporary-password";
+        UUID id = authService.signup(email, password, "Test");
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> authService.login(email,password));
+        String token = "x".repeat(43);
+        String digest = com.febspace.common.operations.RequestLimits.digest(token);
+        assertEquals(1,jdbc.update("UPDATE account_links SET digest=? WHERE user_id=?", digest,id));
+        links.redeem(token,password,"verify");
+        assertThrows(IllegalArgumentException.class, () -> links.redeem(token,password,"verify"));
+        String jwt = authService.login(email,password);
+        jwtDecoder.decode(jwt);
+        links.request(email,"reset");
+        assertEquals(1,jdbc.update("UPDATE account_links SET digest=? WHERE user_id=?",digest,id));
+        links.redeem(token,"replacement-password","reset");
+        assertThrows(IllegalArgumentException.class, () -> links.redeem(token,password,"reset"));
+        assertThrows(org.springframework.security.oauth2.jwt.JwtException.class, () -> jwtDecoder.decode(jwt));
+        jwtDecoder.decode(authService.login(email,"replacement-password"));
+    }
+
+    @Test
+    void throttlesRepeatedRequests(@Autowired com.febspace.common.operations.RequestLimits limits) {
+        limits.check("test","Example",1,60);
+        var error = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> limits.check("test","example",1,60));
+        assertEquals(429,error.getStatusCode().value());
     }
 }

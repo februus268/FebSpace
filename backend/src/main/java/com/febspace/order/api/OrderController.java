@@ -2,6 +2,9 @@ package com.febspace.order.api;
 
 import com.febspace.common.response.ApiResponse;
 import com.febspace.order.internal.OrderService;
+import com.febspace.order.internal.DeliveryQueue;
+import com.febspace.common.operations.RequestLimits;
+import com.febspace.payment.internal.Reconciliation;
 import com.febspace.order.internal.OrderService.OrderDetails;
 import com.febspace.order.internal.OrderService.OrderSummary;
 import com.febspace.product.internal.PrivateFileStorage;
@@ -40,6 +43,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
+    private final DeliveryQueue deliveryQueue;
+    private final RequestLimits limits;
+    private final Reconciliation reconciliation;
     private final PaymentService paymentService;
     private final PayOSGateway gateway;
     private final PrivateFileStorage storage;
@@ -50,6 +56,7 @@ public class OrderController {
     public ResponseEntity<ApiResponse<OrderDetails>> placeOrder(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody PlaceOrderRequest request) throws SQLException {
         UUID userId = UUID.fromString(jwt.getSubject());
+        limits.check("buy", jwt.getSubject(), 20, 60);
         var result = orderService.placeOrResumeOrder(userId, request.productId());
         // The order and payment have committed before any external request.
         if (result.order().priceChanged()) {
@@ -102,6 +109,26 @@ public class OrderController {
             throws SQLException {
         var order = orderService.getOrder(UUID.fromString(jwt.getSubject()), id);
         return ApiResponse.ok("Order retrieved successfully.", order);
+    }
+
+    @PostMapping("/{id}/resend")
+    public ApiResponse<Void> resend(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        limits.check("resend", jwt.getSubject(), 5, 3600);
+        limits.check("resend-order", jwt.getSubject() + id, 1, 60);
+        deliveryQueue.resend(UUID.fromString(jwt.getSubject()), id);
+        return ApiResponse.ok("Delivery queued.", null);
+    }
+
+    @PostMapping("/{id}/check-payment")
+    public ApiResponse<OrderDetails> checkPayment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id)
+            throws SQLException {
+        limits.check("payment-check", jwt.getSubject(), 6, 60);
+        UUID owner = UUID.fromString(jwt.getSubject());
+        var order = orderService.getOrder(owner, id);
+        if ("PENDING".equals(order.status()) && order.payment() != null) {
+            reconciliation.check(order.payment().payosOrderCode(), order.amount());
+        }
+        return ApiResponse.ok("Order status.", orderService.getOrder(owner, id));
     }
 
     @GetMapping("/{id}/download")

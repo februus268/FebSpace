@@ -89,11 +89,22 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder() {
+    public JwtDecoder jwtDecoder(AuthService authService) {
         SecretKey key = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        return NimbusJwtDecoder.withSecretKey(key)
+        var decoder = NimbusJwtDecoder.withSecretKey(key)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        decoder.setJwtValidator(new org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator<>(
+                org.springframework.security.oauth2.jwt.JwtValidators.createDefault(), jwt -> {
+                    Number version = jwt.getClaim("version");
+                    long issued = version == null ? 0 : version.longValue();
+                    if (issued == authService.sessionVersion(UUID.fromString(jwt.getSubject()))) {
+                        return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success();
+                    }
+                    return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                            new org.springframework.security.oauth2.core.OAuth2Error("invalid_token"));
+                }));
+        return decoder;
     }
 
     @Bean
