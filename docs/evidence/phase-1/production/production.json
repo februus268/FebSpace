@@ -1,0 +1,51 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "destination": "/",
+    "viewport": 1360,
+    "overflow": false
+  },
+  {
+    "path": "/shop",
+    "status": 200,
+    "destination": "/shop",
+    "viewport": 1360,
+    "overflow": false
+  },
+  {
+    "path": "/shop?q=febspace-unmatched-sample-8809",
+    "status": 200,
+    "destination": "/shop",
+    "viewport": 390,
+    "overflow": false
+  },
+  {
+    "path": "/about",
+    "status": 200,
+    "destination": "/about",
+    "viewport": 390,
+    "overflow": false
+  },
+  {
+    "path": "/login",
+    "status": 200,
+    "destination": "/login",
+    "viewport": 390,
+    "overflow": false
+  },
+  {
+    "path": "/track-order",
+    "status": 200,
+    "destination": "/login",
+    "viewport": 390,
+    "overflow": false
+  },
+  {
+    "path": "/phase-one-missing-page",
+    "status": 404,
+    "destination": "/phase-one-missing-page",
+    "viewport": 390,
+    "overflow": false
+  }
+]
