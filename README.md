@@ -4,11 +4,7 @@
 
 *Personal Digital Storefront & Automated PayOS Revenue Ledger*
 
-![Status – In Development](docs/assets/badges/status.png) ![Java 21](docs/assets/badges/java.png) ![Spring Boot 4.2.1](docs/assets/badges/spring-boot.png) ![Gradle 9.9.4](docs/assets/badges/gradle.png) ![sqlc](docs/assets/badges/sqlc.png) ![Flyway](docs/assets/badges/flyway.png) ![PostgreSQL 19](docs/assets/badges/postgresql.png) ![Redis](docs/assets/badges/redis.png) ![Docker Compose](docs/assets/badges/docker-compose.png)
-
-![Next.js App Router](docs/assets/badges/nextjs.png) ![TypeScript](docs/assets/badges/typescript.png) ![Tailwind CSS](docs/assets/badges/tailwindcss.png) ![shadcn/ui](docs/assets/badges/shadcn-ui.png) ![React](docs/assets/badges/react.svg) ![Magic UI](docs/assets/badges/magic-ui.svg) ![Motion](docs/assets/badges/motion.svg) ![Radix UI](docs/assets/badges/radix-ui.svg) ![Lucide](docs/assets/badges/lucide.svg)
-
-![Vercel](docs/assets/badges/vercel.svg) ![Render](docs/assets/badges/render.svg) ![Neon](docs/assets/badges/neon.svg) ![Upstash](docs/assets/badges/upstash.svg) ![Cloudflare R2](docs/assets/badges/cloudflare-r2.svg) ![Resend](docs/assets/badges/resend.svg) ![GitHub Actions](docs/assets/badges/github-actions.svg) ![PayOS QR](docs/assets/badges/payos.png)
+![Status – In Development](docs/assets/badges/status.png) ![Java 21](docs/assets/badges/java.png) ![Spring Boot 4.2.1](docs/assets/badges/spring-boot.png) ![Gradle 9.9.4](docs/assets/badges/gradle.png) ![sqlc](docs/assets/badges/sqlc.png) ![Flyway](docs/assets/badges/flyway.png) ![PostgreSQL 19](docs/assets/badges/postgresql.png) ![Redis](docs/assets/badges/redis.png) ![Docker Compose](docs/assets/badges/docker-compose.png) ![Next.js App Router](docs/assets/badges/nextjs.png) ![TypeScript](docs/assets/badges/typescript.png) ![Tailwind CSS](docs/assets/badges/tailwindcss.png) ![shadcn/ui](docs/assets/badges/shadcn-ui.png) ![React](docs/assets/badges/react.svg) ![Magic UI](docs/assets/badges/magic-ui.svg) ![Motion](docs/assets/badges/motion.svg) ![Radix UI](docs/assets/badges/radix-ui.svg) ![Lucide](docs/assets/badges/lucide.svg) ![GitHub Actions](docs/assets/badges/github-actions.svg) ![PayOS QR](docs/assets/badges/payos.png)
 
 FebSpace is my personal storefront for digital documents, templates, source code, and study guides. Readers can claim free resources or buy original work by scanning a PayOS QR code. Completed orders grant access to downloads in the reader’s library.
 

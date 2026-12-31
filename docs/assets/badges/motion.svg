@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="66" height="20" role="img" aria-label="Motion">
-  <rect width="100%" height="20" rx="3" fill="#18181b"/>
-  <path fill="facc15" d="M10 4l5 6-5 6-5-6z"/>
-  <text x="20" y="14" fill="white" font-family="Verdana,Arial,sans-serif" font-size="11">Motion</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="20" role="img" aria-label="Motion">
+  <rect width="100%" height="20" rx="3" fill="#151515"/>
+  <svg x="5" y="3" width="17" height="14" viewBox="0 0 25.364 9" fill="#fff312">
+    <path
+      d="M 9.587 0 L 4.57 9 L 0 9 L 3.917 1.972 C 4.524 0.883 6.039 0 7.301 0 Z M 20.794 2.25 C 20.794 1.007 21.817 0 23.079 0 C 24.341 0 25.364 1.007 25.364 2.25 C 25.364 3.493 24.341 4.5 23.079 4.5 C 21.817 4.5 20.794 3.493 20.794 2.25 Z M 10.443 0 L 15.013 0 L 9.997 9 L 5.427 9 Z M 15.841 0 L 20.411 0 L 16.494 7.028 C 15.887 8.117 14.372 9 13.11 9 L 10.825 9 Z"/>
+  </svg>
+  <text x="26" y="14" fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" textLength="38" lengthAdjust="spacingAndGlyphs">Motion</text>
 </svg>
