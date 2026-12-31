@@ -25,7 +25,7 @@ public class PrivateFileStorage {
             @Value("${febspace.r2.endpoint:}") String endpoint,
             @Value("${febspace.r2.access-key-id:}") String accessKeyId,
             @Value("${febspace.r2.secret-access-key:}") String secretAccessKey,
-            @Value("${febspace.r2.private-bucket:febspace-private}") String privateBucket,
+            @Value("${febspace.r2.private-bucket:febspace-private00}") String privateBucket,
             @Value("${febspace.r2.public-bucket:febspace-public}") String publicBucket,
             LocalFileStorage legacy) {
         if (privateBucket.isBlank() || privateBucket.equals(publicBucket)) {
@@ -45,7 +45,8 @@ public class PrivateFileStorage {
             throw new IllegalArgumentException("Choose a PDF, ZIP or FIG file.");
         }
         String safeName = name.replaceAll("[^a-zA-Z0-9._-]", "_");
-        if (safeName.length() > 180) safeName = safeName.substring(safeName.length() - 180);
+        if (safeName.length() > 180)
+            safeName = safeName.substring(safeName.length() - 180);
         String key = PREFIX + UUID.randomUUID() + "/" + safeName;
         try (var stream = file.getInputStream()) {
             client().putObject(b -> b.bucket(bucket).key(key).contentType(file.getContentType()),
@@ -61,7 +62,8 @@ public class PrivateFileStorage {
     }
 
     public void deleteUpload(String key) {
-        if (!key.startsWith(PREFIX)) throw new IllegalArgumentException("Invalid upload key.");
+        if (!key.startsWith(PREFIX))
+            throw new IllegalArgumentException("Invalid upload key.");
         client().deleteObject(b -> b.bucket(bucket).key(key));
     }
 

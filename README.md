@@ -68,6 +68,19 @@ Flyway creates the FebSpace tables and migration history in the default PostgreS
 
 When using a separate SQL client, connect to the same database and run `SELECT current_schema();` to check the active schema.
 
+### Upstash Redis
+
+For Upstash, open the database in [Upstash Console](https://console.upstash.com/) and choose **Connect → TCP**. Set these variables in the root `.env.local` or in the backend deployment environment.
+
+| Variable | Value |
+| --- | --- |
+| `REDIS_HOST` | TCP hostname only, without a scheme or port |
+| `REDIS_PORT` | TCP port shown in the console, usually `6379` |
+| `REDIS_PASSWORD` | Read/write token for the default user |
+| `REDIS_SSL_ENABLED` | `true` |
+
+Restart Spring Boot after changes. The backend uses Redis for the catalog cache and single-use OAuth sign-in codes. Keep the token out of frontend variables and Git. For local Redis, use `localhost`, leave the password empty and set `REDIS_SSL_ENABLED=false`.
+
 ### Email, Google and GitHub sign-in
 
 Set a private `JWT_SECRET` of at least 32 bytes and the Google and GitHub client IDs and secrets in the root `.env.local`. Run both servers and Redis. Use `http://localhost:3000/login` or `http://localhost:3000/register`. Keep the same browser hostname throughout sign-in.
