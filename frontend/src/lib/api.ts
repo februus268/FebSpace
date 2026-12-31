@@ -1,3 +1,4 @@
+import "server-only";
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE = "febspace_session";
@@ -35,7 +36,14 @@ async function request(
     throw new TypeError("Invalid FebSpace API path.");
   }
 
-  const headers = new Headers({ Accept: accept });
+  const key = process.env.FEBSPACE_SERVICE_KEY;
+  if (!key || !/^[a-fA-F0-9]{64}$/.test(key)) {
+    throw new Error("Missing or invalid FEBSPACE_SERVICE_KEY.");
+  }
+  if (url.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+    throw new Error("FEBSPACE_API_URL must use HTTPS for remote servers.");
+  }
+  const headers = new Headers({ Accept: accept, "X-FebSpace-Key": key });
   const multipart = body instanceof FormData;
   if (body !== undefined && !multipart) headers.set("Content-Type", "application/json");
   if (auth) {
