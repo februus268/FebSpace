@@ -34,3 +34,27 @@ export async function checkOrder(id: string) {
     return null;
   }
 }
+
+export async function resendOrder(id: string) {
+  if (!isId(id)) return "Invalid order.";
+  try {
+    await api("orders/" + id + "/resend", { method: "POST" });
+    return "Delivery queued for your account email.";
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) redirect("/login?error=session");
+    if (error instanceof ApiError && [409, 429, 503].includes(error.status)) return error.message;
+    return "Unable to queue delivery. Please try again later.";
+  }
+}
+
+export async function checkPayment(id: string) {
+  if (!isId(id)) return { message: "Invalid order." };
+  try {
+    const order = await api<Order>("orders/" + id + "/check-payment", { method: "POST" });
+    return { order, message: order.status === "PENDING" ? "Still pending. Do not pay twice." : "" };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) redirect("/login?error=session");
+    if (error instanceof ApiError && [409, 429].includes(error.status)) return { message: error.message };
+    return { message: "Unable to confirm payment yet. Wait before trying again." };
+  }
+}

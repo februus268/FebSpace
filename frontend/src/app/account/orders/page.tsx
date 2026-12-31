@@ -1,3 +1,4 @@
+import ResendButton from "@/modules/checkout/ResendButton";
 import { StatePanel } from "@/shared/ui/state-panel";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -79,6 +80,7 @@ export default async function Orders({
             {order.status === "PENDING" && (
               <Button asChild><Link href={"/checkout?order=" + order.id}>Resume payment</Link></Button>
             )}
+            {order.status === "COMPLETED" && !order.refunded && <ResendButton id={order.id} />}
             {order.status === "COMPLETED" && !order.refunded && (
               <Button asChild>
                 <a href={`/account/orders/${order.id}/download`} download>

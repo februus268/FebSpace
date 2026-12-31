@@ -1,7 +1,7 @@
 import { StatePanel } from "@/shared/ui/state-panel";
 import { NoticeOnMount } from "@/shared/ui/toast";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { LayoutDashboard, FileText, ReceiptText, UserRound, BookOpen, Plus } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { adminApi } from "./api";
@@ -123,11 +123,40 @@ export default function Dashboard({ params }: { params: AdminParams }) {
             </div>
             {params.saved === "1" && <NoticeOnMount message="Document saved." />}
             {view === "overview" ? (
-              <><Revenue month={params.month} /><Records view="orders" recent /></>
+              <><Revenue month={params.month} /><Operations /><Records view="orders" recent /></>
             ) : <Records view={view} page={Number.isInteger(page) && page > 0 && page < 140000000 ? page : 1} />}
           </>
         )}
       </div>
     </div>
+  );
+}
+
+async function Operations() {
+  type Snapshot = {
+    mailConfigured: boolean; waiting: number; failed: number; review: number;
+    events: { event: string; total: number }[];
+  };
+  const data = await adminApi<Snapshot>("admin/operations").catch(error => {
+    unstable_rethrow(error);
+    return null;
+  });
+  if (!data) return <Card className="pad">Operations data unavailable.</Card>;
+  return (
+    <Card className="pad grid gap-4">
+      <div className="between flex-wrap gap-2">
+        <h2>Operations</h2>
+        <span className="note">{data.mailConfigured ? "Email configured" : "Email setup required"}</span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {Object.entries({ "Emails queued": data.waiting, "Failed deliveries": data.failed, "Payments to review": data.review })
+          .map(([label, value]) => <div className="rounded-xl bg-soft p-4" key={label}>
+            <p className="note">{label}</p><strong className="text-2xl">{value}</strong>
+          </div>)}
+      </div>
+      <h3>Events in the last 24 hours</h3>
+      {data.events.map(item => <p key={item.event} className="between">{item.event}<strong>{item.total}</strong></p>)}
+      {!data.events.length && <p className="note">No errors or rate limits recorded.</p>}
+    </Card>
   );
 }

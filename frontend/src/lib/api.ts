@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 
 export const SESSION_COOKIE = "febspace_session";
 
@@ -44,6 +44,10 @@ async function request(
     throw new Error("FEBSPACE_API_URL must use HTTPS for remote servers.");
   }
   const headers = new Headers({ Accept: accept, "X-FebSpace-Key": key });
+  if (method === "POST" && path.startsWith("auth/") && process.env.VERCEL) {
+    const ip = (await requestHeaders()).get("x-vercel-forwarded-for")?.split(",")[0].trim();
+    if (ip) headers.set("X-FebSpace-Client", ip);
+  }
   const multipart = body instanceof FormData;
   if (body !== undefined && !multipart) headers.set("Content-Type", "application/json");
   if (auth) {

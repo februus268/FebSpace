@@ -6,7 +6,7 @@ import { Eye, EyeOff, Check } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { authenticate } from "./actions";
 import { loginIntent } from "./destination";
-import { email } from "@/shared/brand";
+
 
 const field =
   "h-[50px] border rounded-xl px-4 text-[17px] block w-full tracking-[-.14px] placeholder:text-subtle focus:border-brand";
@@ -27,7 +27,7 @@ export default function AuthForm({ register }: { register: boolean }) {
     else if (params.get("error") === "oauth")
       notify("Sign-in was cancelled or failed. Try again with a verified email.");
     else if (!register && params.get("registered") === "1")
-      notify("Your account is ready. Log in to continue.");
+      notify("Check your inbox and verify your email before logging in.");
   }, [register]);
   return (
     <form
@@ -92,26 +92,14 @@ export default function AuthForm({ register }: { register: boolean }) {
           />
           {register && (
             <span className="note leading-[17px] font-normal">
-              Your receipts and download links go here.
+              We’ll send your verification link and receipts here.
             </span>
           )}
         </label>
         <div>
           <div className="between mb-2">
             <label htmlFor="password">Password</label>
-            {!register && email && (
-              <button
-                type="button"
-                className="text-brand hover:underline"
-                onClick={() =>
-                  notify(
-                    "For help resetting your password, contact " + email + ".",
-                  )
-                }
-              >
-                Forgot password?
-              </button>
-            )}
+            {!register && <Link className="text-brand hover:underline" href="/forgot-password">Forgot password?</Link>}
           </div>
           <div className="relative">
             <input
@@ -119,7 +107,7 @@ export default function AuthForm({ register }: { register: boolean }) {
               id="password"
               required
               minLength={register ? 12 : undefined}
-              maxLength={register ? 100 : undefined}
+              maxLength={register ? 72 : undefined}
               autoComplete={register ? "new-password" : "current-password"}
               className={field + " pr-12 font-normal"}
               placeholder={register ? "Create a password" : "Your password"}
@@ -169,6 +157,7 @@ export default function AuthForm({ register }: { register: boolean }) {
       >
         {busy ? "Please wait…" : register ? "Create Account" : "Log In"}
       </Button>
+      {!register && <Link className="block text-center mt-4 text-brand" href="/resend-verification">Resend verification email</Link>}
       {register && (
         <p className="text-[13px] text-subtle text-center font-normal mt-3.5 leading-5">
           By creating an account you accept the{" "}

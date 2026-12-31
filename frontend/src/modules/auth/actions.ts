@@ -30,7 +30,7 @@ export async function authenticate(register: boolean, _previous: string, form: F
     }
   } catch (error) {
     if (error instanceof ApiError)
-      return error.status === 400
+      return [400, 403, 429, 503].includes(error.status)
         ? error.message
         : "Please check your details and try again.";
     return "The account service is unavailable. Please try again later.";

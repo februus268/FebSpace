@@ -8,7 +8,7 @@ import { CheckCircle, Download, ExternalLink } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { money } from "../catalog/data";
-import { checkOrder, placeOrder } from "./actions";
+import { checkOrder, checkPayment, placeOrder } from "./actions";
 import type { Order } from "./orders";
 
 export function Purchase({ productId, label }: { productId: string; label: string }) {
@@ -28,6 +28,11 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
   const [order, update] = useState(initial);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [offline, setOffline] = useState(false);
+  const [notice, refresh, checking] = useActionState(async () => {
+    const result = await checkPayment(order.id);
+    if (result.order) update(previous => previous.status === "PENDING" ? result.order : previous);
+    return result.message;
+  }, "");
   const paid = order.status === "COMPLETED" && !order.refunded;
   const pending = order.status === "PENDING";
   const priceChanged = pending && order.currentPrice != null && order.currentPrice !== order.amount;
@@ -61,7 +66,7 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
         inFlight = false;
         if (!active) return;
         setOffline(!current);
-        if (current) update(current);
+        if (current) update(previous => previous.status === "PENDING" ? current : previous);
         if (current && current.status !== "PENDING") return;
       }
       if (active) timer = setTimeout(poll, expired ? 10000 : 4000);
@@ -128,6 +133,12 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
           {!link && !qr && <Purchase productId={order.productId} label="Retry payment setup" />}
           <p className="note">If you already transferred the money, wait for confirmation before taking any further action.</p>
         </>
+      )}
+      {pending && order.payment && !expired && (
+        <form action={refresh} className="grid gap-2">
+          <Button loading={checking}>Check payment</Button>
+          {notice && <p role="status" className="note">{notice}</p>}
+        </form>
       )}
       {offline && pending && <p role="alert">Status unavailable. Retrying automatically…</p>}
       <Link href="/account/orders" className="text-brand">My orders</Link>
