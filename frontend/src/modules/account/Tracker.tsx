@@ -1,130 +1,116 @@
-"use client";
-
-import { useState } from "react";
-import { Check, Receipt } from "lucide-react";
-import { Card as Panel } from "@/shared/ui/card";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Check } from "lucide-react";
+import { api, ApiError } from "@/lib/api";
+import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
-const money = (amount: number) => "$" + amount.toFixed(2);
 
-const orders = [
-  { id: "FS-1048", date: "29 Dec", items: [0, 3], total: 32.4 },
-  { id: "FS-1031", date: "05 Dec", items: [9], total: 8 },
-  { id: "FS-1019", date: "14 Nov", items: [4, 1], total: 20 },
-  { id: "FS-0987", date: "02 Oct", items: [2], total: 6 },
-  { id: "FS-0964", date: "11 Sep", items: [8], total: 10 },
-  { id: "FS-0921", date: "23 Aug", items: [5], total: 5 },
-];
-const email = "linh.tran@example.com";
-function Status({ complete }: { complete: boolean }) {
+type Tracking = {
+  id: string;
+  orderCode: string;
+  productTitle: string;
+  amount: number;
+  status: "PENDING" | "COMPLETED" | "CANCELLED";
+  refunded: boolean;
+  createdAt: string;
+  completedAt: string | null;
+  paidAt: string | null;
+  deliveredAt: string | null;
+};
+
+const date = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh",
+});
+const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
+const statuses = { PENDING: "Pending", COMPLETED: "Completed", CANCELLED: "Cancelled" };
+
+function Timeline({ order }: { order: Tracking }) {
+  const closed = order.refunded || order.status === "CANCELLED";
+  const events = [
+    { label: "Order placed", at: order.createdAt },
+    order.amount === 0
+      ? { label: "Order completed", at: order.completedAt }
+      : { label: "Payment received", at: order.paidAt },
+    { label: "Files emailed", at: order.deliveredAt },
+  ];
   return (
-    <span
-      className={
-        "inline-flex items-center gap-2 font-medium border rounded-full min-h-7 px-2 text-xs " +
-        (complete ? "!bg-soft" : "border-brand text-brand")
-      }
-    >
-      {complete ? <Check size={12} /> : <Receipt size={12} />}
-      {complete ? "Completed" : "Delivered"}
-    </span>
+    <div className="grid md:grid-cols-[1fr_2fr] gap-6 border-t mt-6 pt-6">
+      <div>
+        <div className="row mb-2 flex-wrap">
+          <h3>{order.orderCode}</h3>
+          <span className="rounded-full bg-soft px-3 py-1 text-sm">
+            {order.refunded ? "Refunded" : statuses[order.status]}
+          </span>
+        </div>
+        <p className="break-words">{order.productTitle}</p>
+        <p className="note">{order.amount === 0 ? "Free" : currency.format(order.amount)}</p>
+        {!closed && order.status === "PENDING" && (
+          <Link className="text-brand" href={"/checkout?order=" + order.id}>Resume payment</Link>
+        )}
+        {!closed && order.status === "COMPLETED" && (
+          <a className="text-brand" href={`/account/orders/${order.id}/download`} download>Download</a>
+        )}
+      </div>
+      <ol className="grid sm:grid-cols-3 gap-4">
+        {events.map(({ label, at }, index) => (
+          <li key={label}>
+            <div className="row mb-2" aria-hidden="true">
+              <span className={"size-[18px] rounded-full border " + (at ? "bg-brand text-white" : "border-subtle")}>
+                {at && <Check size={16} />}
+              </span>
+              {index < events.length - 1 && (
+                <span className={"hidden sm:block flex-1 h-px " + (events[index + 1].at ? "bg-brand" : "bg-line")} />
+              )}
+            </div>
+            {label}
+            <p className="note">
+              {at ? <time dateTime={at}>{date.format(new Date(at))} (ICT)</time>
+                : closed ? "Not recorded" : "Not yet"}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
-export default function Tracker() {
-  const [order, set] = useState<(typeof orders)[number] | undefined>(orders[0]);
+
+export default async function Tracker({ email, code }: { email: string; code: string }) {
+  let order: Tracking | undefined;
+  let error = "";
+  if (code && !/^FS-[0-9A-F]{8}$/.test(code)) {
+    error = "Enter FS- followed by the eight characters from your order code.";
+  } else if (code) {
+    try {
+      order = await api<Tracking>("orders/track/" + code);
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0;
+      if (status === 401) redirect("/login?error=session&next=track-order");
+      error = status === 404 ? "No matching order for this account. Check your order code."
+        : status === 403 ? "Order tracking is available to customer accounts only."
+        : "Unable to load your order. Please try again later.";
+    }
+  }
   return (
-    <Panel asChild>
-      <section className="pad my-5">
-        <form
-          className="grid md:grid-cols-[1fr_1.4fr_1.4fr_auto] items-end gap-3 border-b border-line pb-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            set(
-              orders.find(
-                (o) =>
-                  o.id === String(data.get("id")).trim().toUpperCase() &&
-                  String(data.get("email")).trim().toLowerCase() === email,
-              ),
-            );
-          }}
-        >
-          <div>
-            <h3>Track an order</h3>
-            <p className="note max-w-[210px]">
-              Demo only. Use the sample order ID and email below.
-            </p>
-          </div>
-          <label>
-            Order ID
-            <Input required name="id" defaultValue="FS-1048" />
-          </label>
-          <label>
-            Email
-            <Input type="email" required name="email" defaultValue={email} />
-          </label>
-          <Button variant="default">Track Order</Button>
-        </form>
-        {order ? (
-          <div className="grid md:grid-cols-[23%_1fr] gap-3 pt-6">
-            <div>
-              <div className="row mb-2">
-                <h3>{order.id}</h3>
-                <Status complete={order !== orders[0]} />
-              </div>
-              <p className="note">
-                {order.items.length} file{order.items.length > 1 ? "s" : ""},{" "}
-                {money(order.total)}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                "Order placed",
-                "Payment received",
-                "Files emailed",
-                "Files downloaded",
-              ].map((label, i) => {
-                const done = i < 3 || order !== orders[0];
-                return (
-                  <div key={label}>
-                    <div className="row mb-2">
-                      <span
-                        className={
-                          "size-[18px] rounded-full border " +
-                          (done ? "bg-brand text-white" : "border-subtle")
-                        }
-                      >
-                        {done && <Check size={16} />}
-                      </span>
-                      {i < 3 && (
-                        <span
-                          className={
-                            "flex-1 h-px " +
-                            (i === 2 && order === orders[0]
-                              ? "bg-line"
-                              : "bg-brand")
-                          }
-                        />
-                      )}
-                    </div>
-                    {label}
-                    <p className="note">
-                      {done
-                        ? order.date +
-                          ", " +
-                          ["09:14", "09:15", "09:15", "09:20"][i]
-                        : "Not yet"}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <p role="alert" className="pt-5">
-            No matching order. Check your order ID and email.
-          </p>
-        )}
-      </section>
-    </Panel>
+    <Card className="pad my-5">
+      <form method="get" action="/track-order"
+        className="grid md:grid-cols-[1fr_1.4fr_1.4fr_auto] items-end gap-3">
+        <div>
+          <h3>Track an order</h3>
+          <p className="note">Find your code in <Link className="text-brand" href="/account/orders">My orders</Link>.</p>
+        </div>
+        <label>
+          Order code
+          <Input required name="code" defaultValue={code} placeholder="FS-XXXXXXXX" autoCapitalize="characters" />
+        </label>
+        <label>
+          Account email
+          <Input type="email" readOnly value={email} className="bg-soft" />
+        </label>
+        <Button variant="default" type="submit">Track Order</Button>
+      </form>
+      {error && <p role="alert" className="pt-5">{error}</p>}
+      {order && <Timeline order={order} />}
+    </Card>
   );
 }

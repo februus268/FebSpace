@@ -68,7 +68,7 @@ export default async function Orders({
           <div className="min-w-0">
             <h3 className="break-words">{order.productTitle}</h3>
             <p className="note mt-1">
-              {order.orderCode} · {accountDate.format(new Date(order.createdAt))}
+              <Link className="text-brand hover:underline" href={`/track-order?code=${encodeURIComponent(order.orderCode)}`}>{order.orderCode}</Link> · {accountDate.format(new Date(order.createdAt))}
             </p>
           </div>
           <div className="row flex-wrap gap-3 sm:justify-end">
