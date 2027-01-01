@@ -7,7 +7,7 @@ const options = { revalidate: 60, tags: [CATALOG_TAG] };
 const source = process.env.FEBSPACE_API_URL || "local";
 
 // Strip storage references before caching or serializing any client component props.
-function storefrontProduct(item: Product): Product {
+export function storefrontProduct(item: Product): Product {
   const base = "/media/" + item.id;
   const revision = "?v=" + Date.parse(item.updatedAt);
   const references = item.previewUrls?.length ? item.previewUrls : item.previewUrl ? [item.previewUrl] : [];

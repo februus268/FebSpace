@@ -5,13 +5,18 @@ import { api, ApiError } from "@/lib/api";
 import { isId } from "../catalog/data";
 import type { Order } from "./orders";
 
-export async function placeOrder(productId: string, _previous: string) {
+export async function quote(productId:string, code:string) {
+  if (!isId(productId) || typeof code !== "string" || !/^[a-z0-9_-]{3,32}$/i.test(code)) return null;
+  return api<import("./orders").Discount>("me/vouchers/preview", {method:"POST",body:{productId,code}}).catch(()=>null);
+}
+
+export async function placeOrder(productId: string, _previous: string, form:FormData) {
   if (!isId(productId)) return "Invalid document.";
   let order: Order;
   try {
     order = await api<Order>("orders", {
       method: "POST",
-      body: { productId },
+      body: { productId, voucherCode: String(form.get("voucherCode") ?? "").trim() || undefined },
       signal: AbortSignal.timeout(36000),
     });
   } catch (error) {

@@ -44,7 +44,7 @@ async function request(
     throw new Error("FEBSPACE_API_URL must use HTTPS for remote servers.");
   }
   const headers = new Headers({ Accept: accept, "X-FebSpace-Key": key });
-  if (method === "POST" && path.startsWith("auth/") && process.env.VERCEL) {
+  if (method === "POST" && (path.startsWith("auth/") || path === "contact") && process.env.VERCEL) {
     const ip = (await requestHeaders()).get("x-vercel-forwarded-for")?.split(",")[0].trim();
     if (ip) headers.set("X-FebSpace-Client", ip);
   }

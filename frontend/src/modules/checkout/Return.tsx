@@ -1,3 +1,4 @@
+import { T } from "@/shared/language";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { getProfile } from "../account/profile";
@@ -17,9 +18,9 @@ export default async function PaymentReturn({
   if (order) return <Payment key={order.id} initial={order} cancelled={cancelled} />;
   return (
     <section className="pad">
-      <h1>Unable to verify the payment</h1>
-      <p className="my-4">Check your order status before making another transfer.</p>
-      <Link className="text-brand" href="/account/orders">My orders</Link>
+      <h1><T en="Unable to verify the payment" vi="Chưa thể xác nhận thanh toán" /></h1>
+      <p className="my-4"><T en="Check your order status before making another transfer." vi="Kiểm tra đơn trước khi chuyển tiền lần nữa." /></p>
+      <Link className="text-brand" href="/account/orders"><T en="My orders" vi="Đơn hàng" /></Link>
     </section>
   );
 }

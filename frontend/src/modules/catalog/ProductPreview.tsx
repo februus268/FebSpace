@@ -1,4 +1,5 @@
 "use client";
+import { T } from "@/shared/language";
 
 import { useEffect, useState } from "react";
 import { Expand, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from "lucide-react";
@@ -31,11 +32,11 @@ function PreviewFile({ src, title }: { src: string; title: string }) {
 
   if (failed) return (
     <div className="grid min-h-52 place-content-center gap-4 text-center">
-      <p role="alert">Preview unavailable.</p>
-      <Button onClick={() => { setFailed(false); setFile(undefined); setAttempt(n => n + 1); }}>Try again</Button>
+      <p role="alert"><T en="Preview unavailable." vi="Không tải được bản xem trước." /></p>
+      <Button onClick={() => { setFailed(false); setFile(undefined); setAttempt(n => n + 1); }}><T en="Try again" vi="Thử lại" /></Button>
     </div>
   );
-  if (!file) return <p role="status" className="grid min-h-52 place-items-center">Loading preview…</p>;
+  if (!file) return <p role="status" className="grid min-h-52 place-items-center"><T en="Loading preview…" vi="Đang tải bản xem trước…" /></p>;
   if (file.pdf) return <iframe title={title} src={file.url} className="h-[min(74dvh,calc(94dvh-140px))] w-full" />;
   return (
     <div className="relative bg-soft">
@@ -59,7 +60,7 @@ export function ProductPreview({ src, sources = [src], title }: {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="rounded-[10px] px-5 min-h-11"><Expand size={18} /> Open preview{sources.length > 1 && ` (${sources.length})`}</Button>
+        <Button className="rounded-[10px] px-5 min-h-11"><Expand size={18} /> <T en="Open preview" vi="Xem trước" />{sources.length > 1 && ` (${sources.length})`}</Button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}
         overlayClassName="bg-black/60 backdrop-blur-sm motion-reduce:animate-none"
@@ -72,7 +73,7 @@ export function ProductPreview({ src, sources = [src], title }: {
               disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>
               <ChevronLeft size={18} />
             </Button>
-            <span aria-live="polite">Preview {page + 1} of {sources.length}</span>
+            <span aria-live="polite"><T en="Preview" vi="Ảnh" /> {page + 1} <T en="of" vi="trên" /> {sources.length}</span>
             <Button variant="outline" size="icon" aria-label="Next preview image"
               disabled={page === sources.length - 1}
               onClick={() => setPage(value => Math.min(sources.length - 1, value + 1))}>

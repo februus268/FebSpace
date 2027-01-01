@@ -27,7 +27,7 @@ export function Cover({ item, size = "medium" }: {
       : undefined;
     const sizes = size === "medium"
       ? "auto, (min-width: 1024px) 320px, (min-width: 768px) 33vw, (min-width: 370px) 50vw, 100vw"
-      : "(min-width: 768px) 320px, 216px";
+      : "(min-width: 1024px) 448px, (min-width: 768px) 352px, clamp(180px, 30svh, 280px)";
     return (
       <div className="relative h-full w-full">
         {loaded !== request && <Skeleton className="absolute inset-0 h-full bg-zinc-200/60" />}

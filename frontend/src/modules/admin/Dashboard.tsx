@@ -1,3 +1,5 @@
+import { ReviewInbox } from "./ReviewInbox";
+import { Star } from "lucide-react";
 import { editorPath, editorPreviewPaths } from "./media";
 import { StatePanel } from "@/shared/ui/state-panel";
 import { NoticeOnMount } from "@/shared/ui/toast";
@@ -18,6 +20,7 @@ const sections = [
   ["orders", "Orders", ReceiptText],
   ["customers", "Customers", UserRound],
   ["ledger", "Ledger", BookOpen],
+  ["reviews", "Reviews", Star],
 ] as const;
 
 type Order = {
@@ -127,7 +130,7 @@ export default function Dashboard({ params }: { params: AdminParams }) {
               </Button>
             </div>
             {params.saved === "1" && <NoticeOnMount message="Document saved." />}
-            {view === "overview" ? (
+            {view === "reviews" ? <ReviewInbox page={page} /> : view === "overview" ? (
               <><Revenue month={params.month} /><Operations /><Records view="orders" recent /></>
             ) : <Records view={view} page={Number.isInteger(page) && page > 0 && page < 140000000 ? page : 1} />}
           </>

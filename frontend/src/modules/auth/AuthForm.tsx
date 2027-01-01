@@ -1,4 +1,5 @@
 "use client";
+import { T, useVietnamese } from "@/shared/language";
 import { useState, useActionState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -11,6 +12,7 @@ import { loginIntent } from "./destination";
 const field =
   "h-12 border rounded-xl px-4 text-base block w-full placeholder:text-subtle focus:border-brand";
 export default function AuthForm({ register }: { register: boolean }) {
+  const vi = useVietnamese();
   const [visible, setVisible] = useState(false),
     [next, setNext] = useState(""),
     [note, notify] = useState(""),
@@ -34,15 +36,15 @@ export default function AuthForm({ register }: { register: boolean }) {
     >
       <input type="hidden" name="next" value={next} />
       <h1 className="sm:text-[38px] leading-[1.2]">
-        {register ? "Create your account" : "Log in"}
+        {register ? (vi ? "Tạo tài khoản" : "Create your account") : (vi ? "Đăng nhập" : "Log in")}
       </h1>
       <p className="mt-2 text-base font-normal leading-6 text-subtle">
-        {register ? "Already have one? " : "New to FebSpace? "}
+        {register ? (vi ? "Đã có tài khoản? " : "Already have one? ") : (vi ? "Bạn mới đến FebSpace? " : "New to FebSpace? ")}
         <Link
           className="text-brand font-medium hover:underline"
           href={(register ? "/login" : "/register") + (next ? "?" + next : "")}
         >
-          {register ? "Log in" : "Create an account"}
+          {register ? (vi ? "Đăng nhập" : "Log in") : (vi ? "Tạo tài khoản" : "Create an account")}
         </Link>
       </p>
       <div className="grid grid-cols-2 gap-3 mt-8">
@@ -61,16 +63,16 @@ export default function AuthForm({ register }: { register: boolean }) {
         ))}
       </div>
       <div className="flex items-center gap-4 h-16 text-[13px] text-subtle font-normal before:flex-1 before:border-t before:border-line after:flex-1 after:border-t after:border-line">
-        or use your email
+        <T en="or use your email" vi="hoặc dùng email" />
       </div>
       <div className="grid gap-5">
         {register && (
           <label className="grid gap-2">
-            Full name
+            <T en="Full name" vi="Họ và tên" />
             <input
               name="fullName"
               className={field}
-              placeholder="Your full name"
+              placeholder={vi ? "Họ và tên" : "Your full name"}
               required
               maxLength={100}
               autoComplete="name"
@@ -90,14 +92,14 @@ export default function AuthForm({ register }: { register: boolean }) {
           />
           {register && (
             <span className="note leading-5 font-normal">
-              We’ll send your verification link and receipts here.
+              <T en="We’ll send your verification link and receipts here." vi="Liên kết xác thực và biên nhận sẽ được gửi tới địa chỉ này." />
             </span>
           )}
         </label>
         <div>
           <div className="between mb-2">
-            <label htmlFor="password">Password</label>
-            {!register && <Link className="text-brand hover:underline" href="/forgot-password">Forgot password?</Link>}
+            <label htmlFor="password"><T en="Password" vi="Mật khẩu" /></label>
+            {!register && <Link className="text-brand hover:underline" href="/forgot-password"><T en="Forgot password?" vi="Quên mật khẩu?" /></Link>}
           </div>
           <div className="relative">
             <input
@@ -108,12 +110,12 @@ export default function AuthForm({ register }: { register: boolean }) {
               maxLength={register ? 72 : undefined}
               autoComplete={register ? "new-password" : "current-password"}
               className={field + " pr-12 font-normal"}
-              placeholder={register ? "Create a password" : "Your password"}
+              placeholder={register ? (vi ? "Tạo mật khẩu" : "Create a password") : (vi ? "Mật khẩu của bạn" : "Your password")}
               type={visible ? "text" : "password"}
             />
             <button
               type="button"
-              aria-label={visible ? "Hide password" : "Show password"}
+              aria-label={visible ? (vi ? "Ẩn mật khẩu" : "Hide password") : (vi ? "Hiện mật khẩu" : "Show password")}
               aria-pressed={visible}
               className="absolute top-0 right-0 size-12 grid place-items-center text-subtle"
               onClick={() => setVisible(!visible)}
@@ -123,7 +125,7 @@ export default function AuthForm({ register }: { register: boolean }) {
           </div>
           {register && (
             <p className="note leading-5 font-normal mt-2">
-              At least 12 characters. A short sentence works well.
+              <T en="At least 12 characters. A short sentence works well." vi="Dùng ít nhất 12 ký tự. Bạn có thể dùng một câu ngắn." />
             </p>
           )}
         </div>
@@ -138,7 +140,7 @@ export default function AuthForm({ register }: { register: boolean }) {
             <span className="size-5 grid place-items-center rounded-md border text-white peer-checked:bg-brand peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2">
               <Check size={14} />
             </span>
-            Keep me logged in
+            <T en="Keep me logged in" vi="Duy trì đăng nhập" />
           </label>
         )}
       </div>
@@ -154,17 +156,17 @@ export default function AuthForm({ register }: { register: boolean }) {
         loading={busy}
         className="mt-6 text-base font-semibold w-full h-12"
       >
-        {busy ? "Please wait…" : register ? "Create account" : "Log in"}
+        {busy ? (vi ? "Vui lòng đợi…" : "Please wait…") : register ? (vi ? "Tạo tài khoản" : "Create account") : (vi ? "Đăng nhập" : "Log in")}
       </Button>
       {register && (
         <p className="text-[13px] text-subtle text-center font-normal mt-4 leading-5">
-          By creating an account you accept the{" "}
+          <T en="By creating an account you accept the" vi="Khi tạo tài khoản, bạn đồng ý với" />{" "}
           <Link className="text-ink font-medium" href="/policies#section1">
-            Terms of Service
+            <T en="Terms of Service" vi="Điều khoản sử dụng" />
           </Link>{" "}
-          and{" "}
+          <T en="and" vi="và" />{" "}
           <Link className="text-ink font-medium" href="/policies#section4">
-            Privacy Policy
+            <T en="Privacy Policy" vi="Chính sách riêng tư" />
           </Link>
           .
         </p>

@@ -1,4 +1,5 @@
 "use client";
+import { Label, T, useVietnamese } from "@/shared/language";
 import { useToast } from "@/shared/ui/toast";
 
 import Link from "next/link";
@@ -8,18 +9,41 @@ import { CheckCircle, Download, ExternalLink } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { money } from "../catalog/data";
-import { checkOrder, checkPayment, placeOrder } from "./actions";
+import type { Discount } from "./orders";
+import { quote, checkOrder, checkPayment, placeOrder } from "./actions";
 import type { Order } from "./orders";
 
-export function Purchase({ productId, label }: { productId: string; label: string }) {
+export function Purchase({ productId, label, allowVoucher }: { productId: string; label: string; allowVoucher?: boolean }) {
+  const vi = useVietnamese();
+  const [code,setCode] = useState("");
+  const [discount,setDiscount] = useState<Discount|null>(null);
+  const [invalid,setInvalid] = useState(false);
+  const [,apply,pending] = useActionState(async () => {
+    const result = await quote(productId,code.trim());
+    setDiscount(result);
+    setInvalid(!result);
+    return null;
+  },null);
   const [error, action, busy] = useActionState(placeOrder.bind(null, productId), "");
   return (
+    <>
+    {allowVoucher && <form action={apply} className="grid grid-cols-1 gap-2">
+      <label htmlFor="voucher">{vi ? "Mã giảm giá" : "Voucher code"}</label>
+      <div className="flex gap-2">
+        <input id="voucher" className="border rounded-xl px-3 w-0 min-w-0 flex-1 uppercase" maxLength={32}
+          disabled={pending || busy} value={code} onChange={e=>{setCode(e.target.value);setDiscount(null);setInvalid(false)}}/>
+        <Button disabled={!code.trim() || busy} loading={pending}>{vi ? "Áp dụng" : "Apply"}</Button>
+      </div>
+      {invalid && <p role="alert">{vi ? "Không áp dụng được mã. Hãy kiểm tra hoặc xóa mã để tiếp tục." : "Cannot apply voucher. Check or clear the code to continue."}</p>}
+      {discount && <p role="status">−{discount.percentOff}% · <s>{money(discount.listPrice)}</s> <strong>{money(discount.amount)}</strong></p>}
+    </form>}
     <form action={action} className="grid gap-3">
-      <Button type="submit" variant="default" loading={busy}>
-        {busy ? "Preparing order…" : label}
+      {discount && <input type="hidden" name="voucherCode" value={discount.code} />}
+      <Button type="submit" disabled={pending || (!!code.trim() && !discount)} variant="default" loading={busy}>
+        {busy ? <T en="Preparing order…" vi="Đang tạo đơn…" /> : <Label text={label} />}
       </Button>
       {error && <p role="alert">{error}</p>}
-    </form>
+    </form></>
   );
 }
 
@@ -88,34 +112,34 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
       <p className="note">{order.orderCode}</p>
       <h1 className="break-words">{order.productTitle}</h1>
       <strong className="large">{money(priceChanged ? order.currentPrice : order.amount)}</strong>
+      {order.voucher && <p>{order.voucher.code} · −{order.voucher.percentOff}%</p>}
       {paid ? (
         <>
           <CheckCircle size={46} className="confirmed text-emerald-600" />
-          <h2>{order.amount ? "Payment confirmed" : "Document ready"}</h2>
+          <h2>{order.amount ? <T en="Payment confirmed" vi="Thanh toán thành công" /> : <T en="Document ready" vi="Tài liệu đã sẵn sàng" />}</h2>
           <Button variant="default" asChild>
-            <a href={`/account/orders/${order.id}/download`} download><Download size={16} /> Download</a>
+            <a href={`/account/orders/${order.id}/download`} download><Download size={16} /> <T en="Download" vi="Tải xuống" /></a>
           </Button>
         </>
-      ) : order.refunded ? <h2>Payment refunded</h2> : !pending ? (
+      ) : order.refunded ? <h2><T en="Payment refunded" vi="Đã hoàn tiền" /></h2> : !pending ? (
         <>
-          <h2>Order cancelled</h2>
-          <Link className="text-brand" href={"/checkout?buy=" + order.productId}>Return to checkout</Link>
+          <h2><T en="Order cancelled" vi="Đơn hàng đã hủy" /></h2>
+          <Link className="text-brand" href={"/checkout?buy=" + order.productId}><T en="Return to checkout" vi="Quay lại thanh toán" /></Link>
         </>
       ) : priceChanged ? (
         <>
-          <p role="status">The price changed from {money(order.amount)} to {money(order.currentPrice)}.
-            Do not use the previous QR code.</p>
-          <p className="note">If you already transferred money, wait for confirmation. Otherwise, continue to replace the unpaid order.</p>
+          <p role="status"><T en="The price changed from" vi="Giá đã thay đổi từ" /> {money(order.amount)} <T en="to" vi="thành" /> {money(order.currentPrice)}<T en=". Do not use the previous QR code." vi=". Không sử dụng mã QR cũ." /></p>
+          <p className="note"><T en="If you already transferred money, wait for confirmation. Otherwise, continue to replace the unpaid order." vi="Nếu đã chuyển tiền, hãy chờ xác nhận. Nếu chưa, tiếp tục để thay đơn chưa thanh toán." /></p>
           {!expired && <Purchase productId={order.productId}
             label={order.currentPrice ? "Create new VietQR" : "Get free document"} />}
-          {expired && <Link className="text-brand" href={"/checkout?buy=" + order.productId}>Return to checkout</Link>}
+          {expired && <Link className="text-brand" href={"/checkout?buy=" + order.productId}><T en="Return to checkout" vi="Quay lại thanh toán" /></Link>}
         </>
       ) : expired ? (
-        <p role="status">This QR code has expired. Do not transfer money. Checking the final order status…</p>
+        <p role="status"><T en="This QR code has expired. Do not transfer money. Checking the final order status…" vi="Mã QR đã hết hạn. Không chuyển tiền. Đang kiểm tra trạng thái đơn…" /></p>
       ) : cancelled ? (
         <>
-          <p>Payment was interrupted. The order is still pending.</p>
-          <Button asChild><Link href={"/checkout?order=" + order.id}>Resume checkout</Link></Button>
+          <p><T en="Payment was interrupted. The order is still pending." vi="Thanh toán bị gián đoạn. Đơn vẫn đang chờ." /></p>
+          <Button asChild><Link href={"/checkout?order=" + order.id}><T en="Resume checkout" vi="Tiếp tục thanh toán" /></Link></Button>
         </>
       ) : (
         <>
@@ -123,25 +147,25 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
             <QRCodeSVG value={qr} marginSize={4} size={280} className="max-w-full h-auto"
               title={"VietQR for " + order.orderCode} />
           )}
-          <p role="status">{qr ? "Scan VietQR with your banking app." : "Waiting for payment."}</p>
+          <p role="status">{qr ? <T en="Scan VietQR with your banking app." vi="Quét VietQR bằng ứng dụng ngân hàng." /> : <T en="Waiting for payment." vi="Đang chờ thanh toán." />}</p>
           {seconds !== null && (
-            <p className="note">Expires in {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>
+            <p className="note"><T en="Expires in" vi="Hết hạn sau" /> {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>
           )}
           {link?.startsWith("https://") && (
-            <Button asChild variant="default"><a href={link} rel="noreferrer">Open PayOS <ExternalLink size={16} /></a></Button>
+            <Button asChild variant="default"><a href={link} rel="noreferrer"><T en="Open PayOS" vi="Mở PayOS" /> <ExternalLink size={16} /></a></Button>
           )}
           {!link && !qr && <Purchase productId={order.productId} label="Retry payment setup" />}
-          <p className="note">If you already transferred the money, wait for confirmation before taking any further action.</p>
+          <p className="note"><T en="If you already transferred the money, wait for confirmation before taking any further action." vi="Nếu đã chuyển tiền, hãy chờ xác nhận trước khi thực hiện thao tác khác." /></p>
         </>
       )}
       {pending && order.payment && !expired && (
-        <form action={refresh} className="grid gap-2">
-          <Button loading={checking}>Check payment</Button>
+        <form action={refresh} className="grid grid-cols-1 gap-2">
+          <Button loading={checking}><T en="Check payment" vi="Kiểm tra thanh toán" /></Button>
           {notice && <p role="status" className="note">{notice}</p>}
         </form>
       )}
-      {offline && pending && <p role="alert">Status unavailable. Retrying automatically…</p>}
-      <Link href="/account/orders" className="text-brand">My orders</Link>
+      {offline && pending && <p role="alert"><T en="Status unavailable. Retrying automatically…" vi="Chưa có trạng thái. Đang thử lại…" /></p>}
+      <Link href="/account/orders" className="text-brand"><T en="My orders" vi="Đơn hàng" /></Link>
     </Card>
   );
 }

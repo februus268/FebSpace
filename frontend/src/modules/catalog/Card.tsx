@@ -1,3 +1,4 @@
+import { Label, T } from "@/shared/language";
 import { MagicCard } from "@/shared/magicui/magic-card";
 import { Button } from "@/shared/ui/button";
 import Link from "next/link";
@@ -14,9 +15,9 @@ export function Card({ item }: { item: Product }) {
         <div className="pt-4 px-2 sm:px-3 pb-2 sm:pb-3 flex-1 flex flex-col">
           <div className="between flex-wrap gap-1 note">
             <span className="category-label font-medium">
-              {categories[item.category]}
+              <Label text={categories[item.category]} />
             </span>
-            {item.downloadCount} {item.downloadCount === 1 ? "download" : "downloads"}
+            {item.downloadCount} <T en={item.downloadCount === 1 ? "download" : "downloads"} vi="lượt tải" />
           </div>
           <h3 className="mt-2 mb-5 break-words">
             <Link className="after:absolute after:inset-0" href={productUrl(item.slug)}>
@@ -27,7 +28,7 @@ export function Card({ item }: { item: Product }) {
             <b className="text-lg">{money(item.price)}</b>
             <Button asChild className="relative max-sm:px-1">
               <Link href={"/checkout?buy=" + item.id}>
-                {item.price ? "Buy now" : "Get document"}
+                {item.price ? <T en="Buy now" vi="Mua ngay" /> : <T en="Get document" vi="Nhận tài liệu" />}
               </Link>
             </Button>
           </div>

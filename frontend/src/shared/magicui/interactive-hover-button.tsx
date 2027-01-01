@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 
-export function InteractiveHoverButton({ href, children }: { href: string; children: string }) {
+export function InteractiveHoverButton({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Button asChild variant="default" className="group relative isolate overflow-hidden">
       <Link href={href}>

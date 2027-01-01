@@ -1,4 +1,5 @@
 "use client";
+import { T } from "@/shared/language";
 import { useToast } from "@/shared/ui/toast";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { Card as Panel } from "@/shared/ui/card";
@@ -46,10 +47,10 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
             onClick={() => open(-1)}
           >
             <Plus size={16} />
-            Add address
+            <T en="Add address" vi="Thêm địa chỉ" />
           </button>
         </div>
-        {!addresses.length && <p className="note">No billing address saved for this session.</p>}
+        {!addresses.length && <p className="note"><T en="No billing address saved for this session." vi="Chưa lưu địa chỉ trong phiên này." /></p>}
         <RadioGroup
           aria-label="Billing address"
           className="sm:grid-cols-2"
@@ -66,7 +67,7 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
                   <span className="row">
                     {name}
                     {!billing && active === i && (
-                      <span className="text-brand text-xs">Default</span>
+                      <span className="text-brand text-xs"><T en="Default" vi="Mặc định" /></span>
                     )}
                   </span>
                   <RadioGroupItem
@@ -86,7 +87,7 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
                   onClick={() => open(i)}
                   className="absolute right-4 top-4"
                 >
-                  Edit
+                  <T en="Edit" vi="Sửa" />
                 </button>
               )}
             </div>
@@ -119,9 +120,9 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
                 e.currentTarget.reset();
               }}
             >
-              <DialogTitle>Billing address</DialogTitle>
+              <DialogTitle><T en="Billing address" vi="Địa chỉ thanh toán" /></DialogTitle>
               <DialogDescription className="sr-only">
-                Enter your address for billing.
+                <T en="Enter your address for billing." vi="Nhập địa chỉ thanh toán." />
               </DialogDescription>
               {["Label", "Name", "Street", "City and country"].map((s, j) => (
                 <label key={s}>
@@ -133,9 +134,9 @@ export function Addresses({ billing = false, account }: { billing?: boolean; acc
                   />
                 </label>
               ))}
-              <Button variant="default">Save address</Button>
+              <Button variant="default"><T en="Save address" vi="Lưu địa chỉ" /></Button>
               <button type="button" onClick={() => setOpen(false)}>
-                Cancel
+                <T en="Cancel" vi="Hủy" />
               </button>
             </form>
           </DialogContent>

@@ -1,3 +1,4 @@
+import { Label, T } from "@/shared/language";
 import { QueryForm } from "@/shared/ui/query-form";
 import { Suspense } from "react";
 import { LoadingStatus, Skeleton } from "@/shared/ui/skeleton";
@@ -42,16 +43,16 @@ function Timeline({ order }: { order: Tracking }) {
         <div className="row mb-2 flex-wrap">
           <h3>{order.orderCode}</h3>
           <span className="rounded-md bg-soft px-2 py-1 text-sm">
-            {order.refunded ? "Refunded" : statuses[order.status]}
+            <Label text={order.refunded ? "Refunded" : statuses[order.status]} />
           </span>
         </div>
         <p className="break-words">{order.productTitle}</p>
-        <p className="note">{order.amount === 0 ? "Free" : currency.format(order.amount)}</p>
+        <p className="note">{order.amount === 0 ? <T en="Free" vi="Miễn phí" /> : currency.format(order.amount)}</p>
         {!closed && order.status === "PENDING" && (
-          <Link className="text-brand" href={"/checkout?order=" + order.id}>Resume payment</Link>
+          <Link className="text-brand" href={"/checkout?order=" + order.id}><T en="Resume payment" vi="Tiếp tục thanh toán" /></Link>
         )}
         {!closed && order.status === "COMPLETED" && (
-          <a className="text-brand" href={`/account/orders/${order.id}/download`} download>Download</a>
+          <a className="text-brand" href={`/account/orders/${order.id}/download`} download><T en="Download" vi="Tải xuống" /></a>
         )}
       </div>
       <ol className="grid sm:grid-cols-3 gap-4">
@@ -65,10 +66,10 @@ function Timeline({ order }: { order: Tracking }) {
                 <span className={"hidden sm:block flex-1 h-px " + (events[index + 1].at ? "bg-brand" : "bg-line")} />
               )}
             </div>
-            {label}
+            <Label text={label} />
             <p className="note">
               {at ? <time dateTime={at}>{date.format(new Date(at))} (ICT)</time>
-                : closed ? "Not recorded" : "Not yet"}
+                : <Label text={closed ? "Not recorded" : "Not yet"} />}
             </p>
           </li>
         ))}
@@ -93,13 +94,13 @@ async function Result({ code }: { code: string }) {
         : "Unable to load your order. Please try again later.";
     }
   }
-  return order ? <Timeline order={order} /> : <p role="alert" className="pt-5">{error}</p>;
+  return order ? <Timeline order={order} /> : <p role="alert" className="pt-5"><Label text={error} /></p>;
 }
 
 function TimelineSkeleton() {
   return (
     <div className="grid md:grid-cols-[1fr_2fr] gap-6 border-t mt-6 pt-6">
-      <LoadingStatus>Looking up your order…</LoadingStatus>
+      <LoadingStatus><T en="Looking up your order…" vi="Đang tra cứu…" /></LoadingStatus>
       <div>
         <Skeleton className="w-2/3 h-6 mb-2" />
         <Skeleton className="w-4/5 mb-2" />
@@ -124,15 +125,15 @@ export default function Tracker({ email, code }: { email: string; code: string }
       <QueryForm action="/track-order" label="Track order" primary
         className="grid md:grid-cols-[1fr_1.4fr_1.4fr_auto] items-end gap-3">
         <div>
-          <h3>Track an order</h3>
-          <p className="note">Find your code in <Link className="text-brand" href="/account/orders">My orders</Link>.</p>
+          <h3><T en="Track an order" vi="Tra cứu đơn hàng" /></h3>
+          <p className="note"><T en="Find your code in" vi="Tìm mã trong" /> <Link className="text-brand" href="/account/orders"><T en="My orders" vi="Đơn hàng" /></Link>.</p>
         </div>
         <label>
-          Order code
+          <T en="Order code" vi="Mã đơn hàng" />
           <Input required name="code" defaultValue={code} placeholder="FS-XXXXXXXX" autoCapitalize="characters" />
         </label>
         <label>
-          Account email
+          <T en="Account email" vi="Email tài khoản" />
           <Input type="email" readOnly value={email} className="bg-soft" />
         </label>
       </QueryForm>

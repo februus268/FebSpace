@@ -1,10 +1,13 @@
+import { vietnamese } from "@/lib/language";
+import { T } from "@/shared/language";
 import { Logo, email } from "@/shared/brand";
 import Link from "next/link";
 import LoginArt from "./LoginArt";
 import RegisterArt from "./RegisterArt";
 import AuthForm from "./AuthForm";
 
-export default function AuthPage({ register = false }: { register?: boolean }) {
+export default async function AuthPage({ register = false }: { register?: boolean }) {
+  const vi = await vietnamese();
   return (
     <div data-standalone className="pt-4">
       <div className="grid gap-5 min-[960px]:grid-cols-[31fr_32fr]">
@@ -16,22 +19,22 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
             <h2 className="text-[28px] sm:text-[32px] leading-10">
               {register ? (
                 <>
-                  Keep every document
+                  <T en="Keep every document" vi="Lưu mọi tài liệu" />
                   <br />
-                  in one place
+                  <T en="in one place" vi="ở một nơi" />
                 </>
               ) : (
                 <>
-                  Your documents are
+                  <T en="Your documents are" vi="Tài liệu của bạn" />
                   <br />
-                  where you left them
+                  <T en="where you left them" vi="luôn sẵn sàng" />
                 </>
               )}
             </h2>
             <p className="mt-3 text-subtle text-base leading-6">
               {register
-                ? "One account holds your files, their new versions and your receipts."
-                : "Log in to get your files, new versions and past orders."}
+                ? (vi ? "Lưu tài liệu, phiên bản mới và biên nhận trong một tài khoản." : "One account holds your files, their new versions and your receipts.")
+                : (vi ? "Đăng nhập để tải tài liệu, nhận bản cập nhật và xem đơn hàng." : "Log in to get your files, new versions and past orders.")}
             </p>
           </div>
         </section>
@@ -45,9 +48,9 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         </div>
         <span>© {new Date().getFullYear()} FebSpace</span>
         <nav className="row flex-wrap gap-x-7 lg:ml-auto">
-          <Link href="/shop">Shop</Link>
-          <Link href="/track-order">Track an order</Link>
-          <Link href="/policies">Policies &amp; legal</Link>
+          <Link href="/shop"><T en="Shop" vi="Cửa hàng" /></Link>
+          <Link href="/track-order"><T en="Track an order" vi="Tra cứu đơn hàng" /></Link>
+          <Link href="/policies"><T en="Policies &amp; legal" vi="Chính sách" /></Link>
           {email && <a href={"mailto:" + email}>{email}</a>}
         </nav>
       </footer>

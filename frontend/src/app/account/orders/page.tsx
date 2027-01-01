@@ -1,3 +1,4 @@
+import { Label, T } from "@/shared/language";
 import ResendButton from "@/modules/checkout/ResendButton";
 import { StatePanel } from "@/shared/ui/state-panel";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export default async function Orders({
     if (error instanceof ApiError && error.status === 401) redirect("/login?error=session");
     return (
       <Card className="pad">
-        <h2>My orders</h2>
+        <h2><T en="My orders" vi="Đơn hàng" /></h2>
         <p role="alert" className="mt-4">
           {error instanceof ApiError && error.status === 403
             ? "Order history is available to customer accounts only."
@@ -55,7 +56,7 @@ export default async function Orders({
   }
   return (
     <Card className="pad">
-      <h2 className="mb-5">My orders</h2>
+      <h2 className="mb-5"><T en="My orders" vi="Đơn hàng" /></h2>
       {!orders.length && (
         <StatePanel title={page === 1 ? "No orders yet" : "No more orders"}
           description="Your purchases and downloads appear here."
@@ -74,17 +75,17 @@ export default async function Orders({
           </div>
           <div className="row flex-wrap gap-3 xl:justify-end">
             <span className="bg-soft rounded-md px-2 py-1 text-sm">
-              {order.refunded ? "Refunded" : statuses[order.status]}
+              <Label text={order.refunded ? "Refunded" : statuses[order.status]} />
             </span>
             <strong>{order.amount === 0 ? "Free" : currency.format(order.amount)}</strong>
             {order.status === "PENDING" && (
-              <Button asChild><Link href={"/checkout?order=" + order.id}>Resume payment</Link></Button>
+              <Button asChild><Link href={"/checkout?order=" + order.id}><T en="Resume payment" vi="Tiếp tục thanh toán" /></Link></Button>
             )}
             {order.status === "COMPLETED" && !order.refunded && <ResendButton id={order.id} />}
             {order.status === "COMPLETED" && !order.refunded && (
               <Button asChild>
                 <a href={`/account/orders/${order.id}/download`} download>
-                  <Download size={16} /> Download
+                  <Download size={16} /> <T en="Download" vi="Tải xuống" />
                 </a>
               </Button>
             )}
@@ -92,8 +93,8 @@ export default async function Orders({
         </article>
       ))}
       <nav className="row text-brand mt-4" aria-label="Order pages">
-        {page > 1 && <Link href={`?page=${page - 1}`}>Previous</Link>}
-        {orders.length > size && <Link className="ml-auto" href={`?page=${page + 1}`}>Next</Link>}
+        {page > 1 && <Link href={`?page=${page - 1}`}><T en="Previous" vi="Trước" /></Link>}
+        {orders.length > size && <Link className="ml-auto" href={`?page=${page + 1}`}><T en="Next" vi="Tiếp" /></Link>}
       </nav>
     </Card>
   );

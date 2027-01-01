@@ -1,4 +1,5 @@
 "use client";
+import { T } from "@/shared/language";
 
 import { Star } from "lucide-react";
 import { useState } from "react";
@@ -20,7 +21,7 @@ export function RatingInput({ value, onChange }: { value: number; onChange: (n: 
   const [hover, setHover] = useState(0);
   return (
     <fieldset>
-      <legend className="font-medium">Your rating</legend>
+      <legend className="font-medium"><T en="Your rating" vi="Điểm của bạn" /></legend>
       <div className="flex items-center w-fit" onMouseLeave={() => setHover(0)}>
         {scores.map(score => (
           <label key={score} className="relative grid size-11 place-items-center cursor-pointer"

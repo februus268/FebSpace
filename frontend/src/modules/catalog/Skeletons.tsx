@@ -1,10 +1,11 @@
+import { T } from "@/shared/language";
 import { Card } from "@/shared/ui/card";
 import { LoadingStatus, Skeleton } from "@/shared/ui/skeleton";
 
 export function ProductGridSkeleton({ home = false }: { home?: boolean }) {
   return (
     <div className={home ? "latest-grid" : "shop-grid"}>
-      <LoadingStatus>Loading documents…</LoadingStatus>
+      <LoadingStatus><T en="Loading documents…" vi="Đang tải tài liệu…" /></LoadingStatus>
       {Array.from({ length: home ? 8 : 12 }, (_, i) => (
         <Card className="p-2" key={i}>
           <Skeleton className="h-auto aspect-[2/3] rounded-xl" />
@@ -28,7 +29,7 @@ export function ProductGridSkeleton({ home = false }: { home?: boolean }) {
 export function PopularSkeleton() {
   return (
     <>
-      <LoadingStatus>Loading popular documents…</LoadingStatus>
+      <LoadingStatus><T en="Loading popular documents…" vi="Đang tải tài liệu phổ biến…" /></LoadingStatus>
       {[0, 1, 2, 3].map(i => (
         <div key={i} className="between border-t py-4">
           <div className="w-2/3">

@@ -1,3 +1,4 @@
+import { Label, T } from "@/shared/language";
 import { artProps } from "./home-art.mjs";
 import { Suspense } from "react";
 import { PopularSkeleton, ProductGridSkeleton } from "./Skeletons";
@@ -16,9 +17,9 @@ const artwork = { TECH: 0, ACADEMIC: 1, TEMPLATE: 3, CAREER: 2 };
 function Section({ title, link }: { title: string; link: string }) {
   return (
     <div className="between flex-wrap mt-10 mb-4 sm:mt-16 sm:mb-6">
-      <h2>{title}</h2>
+      <h2><Label text={title} /></h2>
       <Link className="row text-subtle font-medium min-h-10" href="/shop">
-        {link} <ArrowRight size={16} />
+        <Label text={link} /> <ArrowRight size={16} />
       </Link>
     </div>
   );
@@ -37,7 +38,7 @@ async function Popular() {
         <li key={item.id}>
           <Link href={productUrl(item.slug)} className="between gap-3 border-t py-4">
             <div className="min-w-0">
-              <p className="category-label note mb-1">{categories[item.category]}</p>
+              <p className="category-label note mb-1"><Label text={categories[item.category]} /></p>
               <h3 className="line-clamp-2 break-words text-base">{item.title}</h3>
             </div>
             <strong className="shrink-0">{money(item.price)}</strong>
@@ -68,10 +69,10 @@ export default function Home() {
         <HomeHero />
         <Panel asChild>
           <section className="p-5 sm:p-7 flex flex-col gap-4">
-            <h2>Most downloaded</h2>
+            <h2><T en="Most downloaded" vi="Tải nhiều nhất" /></h2>
             <Suspense fallback={<PopularSkeleton />}><Popular /></Suspense>
             <Button asChild className="mt-auto">
-              <Link href="/shop">View all documents <ArrowRight size={16} /></Link>
+              <Link href="/shop"><T en="View all documents" vi="Xem tất cả" /> <ArrowRight size={16} /></Link>
             </Button>
           </section>
         </Panel>
@@ -81,7 +82,7 @@ export default function Home() {
         {Object.entries(categories).map(([code, name]) => (
           <MagicCard key={code}>
             <Link href={"/shop?category=" + code} className="category-card">
-              <h3 className="category-label">{name}</h3>
+              <h3 className="category-label"><Label text={name} /></h3>
               <img alt="" loading="lazy" decoding="async"
                 {...artProps(artwork[code as keyof typeof artwork])} />
             </Link>

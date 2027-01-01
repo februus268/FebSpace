@@ -355,7 +355,7 @@ body:has(.document-detail) { background: var(--color-background); }
 .document-detail h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.16; }
 .document-stage {
   position: relative;
-  width: min(100%, clamp(144px, 22svh, 216px));
+  width: min(100%, clamp(180px, 30svh, 280px));
   height: auto;
   aspect-ratio: 2 / 3;
   margin-inline: auto;
@@ -372,10 +372,10 @@ body:has(.document-detail) { background: var(--color-background); }
   .document-detail :is(textarea, input, button, summary) { scroll-margin-bottom: 112px; }
 }
 @media (min-width: 768px) {
-  .document-stage { width: min(100%, 292px); }
+  .document-stage { width: min(100%, 352px); }
 }
 @media (min-width: 1024px) {
-  .document-stage { width: min(100%, 320px); }
+  .document-stage { width: min(100%, 448px); }
 }
 .document-info { margin-top: 32px; }
 .document-info [role=tabpanel] { padding: 16px 0 40px; }
@@ -389,7 +389,7 @@ body:has(.document-detail) { background: var(--color-background); }
   .document-detail h1 { font-size: 28px; }
 }
 @media (min-width: 900px) {
-  .document-layout { grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); gap: clamp(40px, 5vw, 72px); }
+  .document-layout { grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); align-items: start; gap: clamp(40px, 5vw, 72px); }
   .document-detail h1 { font-size: clamp(32px, 3vw, 40px); }
   .document-info { margin-top: 40px; }
 }

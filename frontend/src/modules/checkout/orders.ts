@@ -1,3 +1,4 @@
+export type Discount = {code:string; percentOff:number; amount:number; listPrice:number};
 export type Order = {
   id: string;
   orderCode: string;
@@ -5,6 +6,7 @@ export type Order = {
   productTitle: string;
   status: "PENDING" | "COMPLETED" | "CANCELLED";
   amount: number;
+  voucher?: Discount;
   currentPrice: number;
   expiresAt: string | null;
   refunded: boolean;

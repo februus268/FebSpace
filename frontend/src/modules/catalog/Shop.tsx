@@ -1,3 +1,5 @@
+import { Label, T } from "@/shared/language";
+import { vietnamese } from "@/lib/language";
 import MobileFilters from "./MobileFilters";
 import { QueryForm } from "@/shared/ui/query-form";
 import { StatePanel } from "@/shared/ui/state-panel";
@@ -18,6 +20,7 @@ export default async function Shop({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const vi = await vietnamese();
   const params = await searchParams;
   const rawCategory = String(params.category ?? "");
   const category = rawCategory === "templates" ? "TEMPLATE"
@@ -35,14 +38,14 @@ export default async function Shop({
     <div className="pt-4">
       <div className="between flex-wrap gap-5 mb-6">
         <h1 className="sm:text-[44px] tracking-[-.035em]">
-          {categories[filters.category as keyof typeof categories] || "All documents"}
+          <Label text={categories[filters.category as keyof typeof categories] || "All documents"} />
         </h1>
-        <QueryForm action="/shop" label="Search" className="row w-full sm:w-auto" key={filters.q}>
+        <QueryForm action="/shop" label={vi ? "Tìm" : "Search"} className="row w-full sm:w-auto" key={filters.q}>
           {Object.entries(filters).map(([key, value]) =>
             key !== "q" && value ? <input key={key} type="hidden" name={key} value={value} /> : null
           )}
           <input type="search" name="q" maxLength={255} defaultValue={filters.q}
-            aria-label="Search documents" placeholder="Search documents"
+            aria-label="Search documents" placeholder={vi ? "Tìm tài liệu" : "Search documents"}
             className="min-w-0 flex-1 bg-white rounded-[10px] px-4 h-11 border" />
         </QueryForm>
       </div>
@@ -54,7 +57,7 @@ export default async function Shop({
           <Filters filters={filters} />
         </MobileFilters>
         <div className="min-w-0">
-          {filtered && <Link className="inline-block mb-4 text-brand" href="/shop">Clear filters</Link>}
+          {filtered && <Link className="inline-block mb-4 text-brand" href="/shop"><T en="Clear filters" vi="Xóa bộ lọc" /></Link>}
           <Suspense key={shopUrl(filters, page)} fallback={<ProductGridSkeleton />}>
             <Results filters={filters} page={page} />
           </Suspense>
@@ -86,9 +89,9 @@ async function Results({ filters, page }: { filters: Parameters<typeof shopUrl>[
       )}
       {(page > 1 || items.length > size) && (
         <nav className="row mt-8 justify-center" aria-label="Catalog pages">
-          {page > 1 && <Button asChild><Link href={shopUrl(filters, page - 1)}>Previous</Link></Button>}
-          <span className="note">Page {page}</span>
-          {items.length > size && <Button asChild><Link href={shopUrl(filters, page + 1)}>Next</Link></Button>}
+          {page > 1 && <Button asChild><Link href={shopUrl(filters, page - 1)}><T en="Previous" vi="Trước" /></Link></Button>}
+          <span className="note"><T en="Page" vi="Trang" /> {page}</span>
+          {items.length > size && <Button asChild><Link href={shopUrl(filters, page + 1)}><T en="Next" vi="Tiếp" /></Link></Button>}
         </nav>
       )}
     </>

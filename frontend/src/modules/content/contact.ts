@@ -10,10 +10,3 @@ export function validateContact({ name, email, topic, message }: Contact) {
   if (!message.trim()) errors.message = "Enter your message.";
   return errors;
 }
-
-export function supportMailto(recipient: string, contact: Contact) {
-  const name = contact.name.trim();
-  const subject = `[FebSpace - ${contact.topic}] Support from ${name}`;
-  const body = [contact.message.trim(), "", name, contact.email.trim()].join("\n").replace(/\r?\n/g, "\r\n");
-  return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}

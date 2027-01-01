@@ -1,4 +1,5 @@
 "use client";
+import { T } from "@/shared/language";
 
 import Link from "next/link";
 import { Heart } from "lucide-react";
@@ -35,10 +36,10 @@ export function PurchaseBar({ item, saved, guest, owned, pending }: PurchaseProp
       </strong>
       <Button asChild variant="default" className="flex-1 min-w-28 h-12 px-2 sm:text-base whitespace-normal leading-4 text-center">
         {owned ? (
-          <a href={`/account/orders/${owned}/download`} download>Download</a>
+          <a href={`/account/orders/${owned}/download`} download><T en="Download" vi="Tải xuống" /></a>
         ) : (
           <Link href={"/checkout?buy=" + item.id}>
-            {pending ? "Resume payment" : item.price ? "Buy now" : "Get document"}
+            <T en={pending ? "Resume payment" : item.price ? "Buy now" : "Get document"} vi={pending ? "Thanh toán" : item.price ? "Mua ngay" : "Nhận tài liệu"} />
           </Link>
         )}
       </Button>

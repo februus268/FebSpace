@@ -1,3 +1,4 @@
+import { Label } from "@/shared/language";
 import Link from "next/link";
 import { Card as Panel } from "@/shared/ui/card";
 import { categories } from "./data";
@@ -28,12 +29,12 @@ export default function Filters({ filters }: { filters: Filters }) {
       <aside className="p-5 grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
         {groups.map(([key, title, options]) => (
           <nav key={key} aria-label={title}>
-            <h3 className="mb-2">{title}</h3>
+            <h3 className="mb-2"><Label text={title} /></h3>
             {Object.entries(options).map(([value, label]) => (
               <Link key={value} href={shopUrl({ ...filters, [key]: value })}
                 aria-current={filters[key] === value ? "true" : undefined}
                 className="block px-3 py-2.5 rounded-xl hover:bg-soft aria-current:bg-soft aria-current:text-brand">
-                {label}
+                <Label text={label} />
               </Link>
             ))}
           </nav>
