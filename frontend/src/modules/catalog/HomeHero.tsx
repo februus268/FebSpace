@@ -4,9 +4,6 @@ import { GridPattern } from "@/shared/magicui/grid-pattern";
 import { InteractiveHoverButton } from "@/shared/magicui/interactive-hover-button";
 import { MotionReveal } from "@/shared/ui/motion-reveal";
 
-// Mirror the two-column hero and the capped storefront width.
-const paperSizes = "(min-width: 1320px) 274px, (min-width: 1024px) calc(23vw - 28px), (min-width: 640px) calc(34.2vw - 25px), min(240px, calc(58vw - 47px))";
-
 export function HomeHero() {
   return (
     <Panel asChild>
@@ -20,8 +17,8 @@ export function HomeHero() {
           <InteractiveHoverButton href="/shop">Browse the shop</InteractiveHoverButton>
         </div>
         <MotionReveal className="paper-stack">
-          <img sizes={paperSizes} {...artProps(2)} alt="" />
-          <img sizes={paperSizes} {...artProps(0)} alt="A page on caching from the system design notes"
+          <img {...artProps(2)} alt="" />
+          <img {...artProps(0)} alt="A page on caching from the system design notes"
             fetchPriority="high" />
         </MotionReveal>
       </section>

@@ -16,18 +16,22 @@ export function Cover({ item, size = "medium" }: {
   const candidate = variant(size);
   // A missing responsive variant gets one retry using the original image.
   const responsive = size !== "thumbnail" && original && /\/large(?=\?|$)/.test(original);
-  const srcSet = responsive && broken !== "responsive:" + original
-    ? `${variant("thumbnail")} 240w, ${variant("medium")} 480w, ${original} 800w`
-    : undefined;
-  const url = responsive && !srcSet || broken === candidate ? original : candidate;
-  const request = srcSet ? "responsive:" + original : url;
-  if (url && request && broken !== request && broken !== original)
+  const primary = responsive ? "responsive:" + original : candidate;
+  const retry = broken === primary;
+  const url = retry ? original : candidate;
+  const request = retry ? original : primary;
+  if (url && request && broken !== request && broken !== original) {
+    // Cards keep their previous 480px ceiling. Reserve the 800px cover for detail views.
+    const srcSet = responsive && !retry
+      ? `${variant("thumbnail")} 240w, ${variant("medium")} 480w` + (size === "large" ? `, ${original} 800w` : "")
+      : undefined;
+    const sizes = size === "medium"
+      ? "auto, (min-width: 1024px) 320px, (min-width: 768px) 33vw, (min-width: 370px) 50vw, 100vw"
+      : "(min-width: 768px) 320px, 216px";
     return (
       <div className="relative h-full w-full">
         {loaded !== request && <Skeleton className="absolute inset-0 h-full bg-zinc-200/60" />}
-        <img key={request} sizes={srcSet ? (size === "medium"
-            ? "auto, (min-width: 1024px) 320px, (min-width: 768px) 33vw, (min-width: 370px) 50vw, 100vw"
-            : "(min-width: 768px) 320px, 216px") : undefined}
+        <img key={request} sizes={srcSet ? sizes : undefined}
           srcSet={srcSet} src={url} alt="" loading={size === "medium" ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer"
           className="cover-image relative h-full w-full object-cover"
           ref={image => {
@@ -40,6 +44,7 @@ export function Cover({ item, size = "medium" }: {
           onLoad={() => setLoaded(request)} onError={() => setBroken(request)} />
       </div>
     );
+  }
   return (
     <div className="grid h-full place-content-center justify-items-center gap-3 text-brand">
       <FileText className="size-12" strokeWidth={1.25} />

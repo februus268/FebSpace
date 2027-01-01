@@ -83,7 +83,6 @@ export default function Home() {
             <Link href={"/shop?category=" + code} className="category-card">
               <h3 className="category-label">{name}</h3>
               <img alt="" loading="lazy" decoding="async"
-                sizes="auto, (min-width: 1024px) min(26vw, 320px), 46vw"
                 {...artProps(artwork[code as keyof typeof artwork])} />
             </Link>
           </MagicCard>
