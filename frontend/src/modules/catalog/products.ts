@@ -9,10 +9,11 @@ const source = process.env.FEBSPACE_API_URL || "local";
 // Strip storage references before caching or serializing any client component props.
 function storefrontProduct(item: Product): Product {
   const base = "/media/" + item.id;
+  const revision = "?v=" + Date.parse(item.updatedAt);
   return {
     ...item,
-    coverImageUrl: item.coverImageUrl ? base + "/large" : null,
-    previewUrl: item.previewUrl ? base + "/preview" : null,
+    coverImageUrl: item.coverImageUrl ? base + "/large" + revision : null,
+    previewUrl: item.previewUrl ? base + "/preview" + revision : null,
   };
 }
 

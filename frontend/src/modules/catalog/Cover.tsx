@@ -12,7 +12,7 @@ export function Cover({ item, size = "medium" }: {
   const [loaded, setLoaded] = useState<string>();
   const [broken, setBroken] = useState<string>();
   const original = item.coverImageUrl;
-  const candidate = original && original.replace(/\/large$/, "/" + size);
+  const candidate = original && original.replace(/\/large(?=\?|$)/, "/" + size);
   const url = broken === original ? null : candidate === broken ? original : candidate;
   if (url && broken !== url)
     return (
