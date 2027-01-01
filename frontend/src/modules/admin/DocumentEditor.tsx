@@ -2,55 +2,125 @@
 import { useToast } from "@/shared/ui/toast";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ClipboardEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { categories, type Product, money } from "../catalog/data";
 import { saveDocument, uploadPublicMedia } from "./actions";
+import { editorPreviewPaths } from "./media";
 
 export type Document = Omit<Product, "createdAt" | "updatedAt" | "downloadCount"> & {
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
 };
 
 const field = "block mt-2 border rounded-xl py-3 px-4 w-full bg-white font-normal";
+const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function clipboardImages(event: ClipboardEvent<HTMLDivElement>) {
+  return Array.from(event.clipboardData.items).flatMap(item => {
+    if (item.kind !== "file" || !imageTypes.has(item.type)) return [];
+    const file = item.getAsFile();
+    if (!file) return [];
+    return [new File([file], file.name || `clipboard-image.${item.type.split("/")[1]}`, { type: item.type })];
+  });
+}
+
 export default function DocumentEditor({ document }: { document?: Document }) {
   const notify = useToast();
   const [error, action, busy] = useActionState(saveDocument, "");
   const [title, setTitle] = useState(document?.title ?? "");
   const [price, setPrice] = useState(String(document?.price ?? 0));
   const [cover, setCover] = useState(document?.coverImageUrl ?? "");
-  const [preview, setPreview] = useState(document?.previewUrl ?? "");
+  const [previews, setPreviews] = useState(() =>
+    (document?.previewUrls ?? editorPreviewPaths(document?.previewUrl ?? null))
+      .map(url => ({ url, name: url.split("/").at(-1) || "Existing preview" })),
+  );
   const [slug, setSlug] = useState(document?.slug ?? "");
   const [custom, setCustom] = useState(!!document);
   const [fileName, setFileName] = useState("");
   const [coverFileName, setCoverFileName] = useState("");
-  const [previewFileName, setPreviewFileName] = useState("");
   const [mediaError, setMediaError] = useState("");
   const [uploadingMedia, setUploadingMedia] = useState({ covers: false, previews: false });
 
-  async function uploadMedia(file: File, folder: "covers" | "previews") {
+  function showMediaError(message: string) {
+    setMediaError(message);
+    notify(message, "error");
+  }
+
+  async function uploadCover(file: File) {
     setMediaError("");
-    setUploadingMedia(previous => ({ ...previous, [folder]: true }));
-    if (folder === "covers") setCoverFileName(file.name);
-    else setPreviewFileName(file.name);
+    setUploadingMedia(previous => ({ ...previous, covers: true }));
+    setCoverFileName(file.name);
 
     const form = new FormData();
     form.set("file", file);
     try {
-      const result = await uploadPublicMedia(form, folder);
+      const result = await uploadPublicMedia(form, "covers");
       if ("error" in result) {
-        setMediaError(result.error);
-        notify(result.error, "error");
+        showMediaError(result.error);
         return;
       }
-      if (folder === "covers") setCover(result.url);
-      else setPreview(result.url);
-      notify(folder === "covers" ? "Cover uploaded." : "Preview uploaded.");
+      setCover(result.url);
+      notify("Cover uploaded.");
     } catch {
-      setMediaError("Unable to upload the file. Check your connection and try again.");
+      showMediaError("Unable to upload the file. Check your connection and try again.");
     } finally {
-      setUploadingMedia(previous => ({ ...previous, [folder]: false }));
+      setUploadingMedia(previous => ({ ...previous, covers: false }));
     }
+  }
+
+  async function uploadPreviews(files: File[]) {
+    if (!files.length) return;
+    const hasPdf = files.some(file => file.type === "application/pdf");
+    const containsPdf = previews.some(item => item.url.toLowerCase().endsWith(".pdf"));
+    if (files.some(file => !imageTypes.has(file.type) && file.type !== "application/pdf")
+      || (hasPdf && (files.length !== 1 || previews.length > 0))
+      || (!hasPdf && containsPdf)) {
+      showMediaError("Upload one PDF or up to five JPG, PNG, or WebP images. Do not mix PDFs and images.");
+      return;
+    }
+    if (previews.length + files.length > 5) {
+      showMediaError("A public preview can contain up to five images.");
+      return;
+    }
+    if (files.some(file => file.size > 25 * 1024 * 1024)) {
+      showMediaError("Each preview file must be no larger than 25 MB.");
+      return;
+    }
+
+    setMediaError("");
+    setUploadingMedia(previous => ({ ...previous, previews: true }));
+    try {
+      for (const file of files) {
+        const form = new FormData();
+        form.set("file", file);
+        const result = await uploadPublicMedia(form, "previews");
+        if ("error" in result) {
+          showMediaError(result.error);
+          return;
+        }
+        setPreviews(current => [...current, { url: result.url, name: file.name || "Pasted image" }]);
+      }
+      notify(hasPdf ? "Preview uploaded." : "Preview images uploaded.");
+    } catch {
+      showMediaError("Unable to upload the preview. Check your connection and try again.");
+    } finally {
+      setUploadingMedia(previous => ({ ...previous, previews: false }));
+    }
+  }
+
+  function pasteCover(event: ClipboardEvent<HTMLDivElement>) {
+    const [file] = clipboardImages(event);
+    if (!file) return;
+    event.preventDefault();
+    void uploadCover(file);
+  }
+
+  function pastePreviews(event: ClipboardEvent<HTMLDivElement>) {
+    const files = clipboardImages(event);
+    if (!files.length) return;
+    event.preventDefault();
+    void uploadPreviews(files);
   }
 
   return (
@@ -120,11 +190,13 @@ export default function DocumentEditor({ document }: { document?: Document }) {
           </span>
         </div>
         <input type="hidden" name="coverImageUrl" value={cover} />
-        <input type="hidden" name="previewUrl" value={preview} />
+        <input type="hidden" name="previewUrl"
+          value={previews.length ? JSON.stringify(previews.map(item => item.url)) : ""} />
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="min-w-0">
             <span id="cover-upload-label">Public cover</span>
-            <div className="mt-2 flex min-w-0 items-center gap-3 rounded-xl border bg-white p-2 focus-within:ring-[3px] focus-within:ring-ring/50">
+            <div tabIndex={0} onPaste={pasteCover}
+              className="mt-2 flex min-w-0 items-center gap-3 rounded-xl border bg-white p-2 focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <input
                 id="cover-upload"
                 type="file"
@@ -137,7 +209,7 @@ export default function DocumentEditor({ document }: { document?: Document }) {
                   const input = event.currentTarget;
                   const file = input.files?.[0];
                   input.value = "";
-                  if (file) void uploadMedia(file, "covers");
+                  if (file) void uploadCover(file);
                 }}
               />
               <label
@@ -150,14 +222,18 @@ export default function DocumentEditor({ document }: { document?: Document }) {
                 {coverFileName || (cover ? "Existing cover will be kept" : "No cover uploaded")}
               </span>
             </div>
-            <span id="cover-upload-hint" className="note">PNG, JPG or WEBP.</span>
+            <span id="cover-upload-hint" className="note">
+              PNG, JPG or WEBP up to 25 MB. Focus this area and paste a copied image.
+            </span>
           </div>
           <div className="min-w-0">
             <span id="preview-upload-label">Public preview</span>
-            <div className="mt-2 flex min-w-0 items-center gap-3 rounded-xl border bg-white p-2 focus-within:ring-[3px] focus-within:ring-ring/50">
+            <div tabIndex={0} onPaste={pastePreviews}
+              className="mt-2 flex min-w-0 items-center gap-3 rounded-xl border bg-white p-2 focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <input
                 id="preview-upload"
                 type="file"
+                multiple
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 className="sr-only"
                 aria-labelledby="preview-upload-label"
@@ -165,22 +241,46 @@ export default function DocumentEditor({ document }: { document?: Document }) {
                 disabled={busy || uploadingMedia.previews}
                 onChange={event => {
                   const input = event.currentTarget;
-                  const file = input.files?.[0];
+                  const files = Array.from(input.files ?? []);
                   input.value = "";
-                  if (file) void uploadMedia(file, "previews");
+                  if (files.length) void uploadPreviews(files);
                 }}
               />
               <label
                 htmlFor="preview-upload"
                 className="inline-flex h-10 shrink-0 cursor-pointer items-center rounded-lg bg-soft px-4 text-sm font-medium"
               >
-                {uploadingMedia.previews ? "Uploading…" : "Choose file"}
+                {uploadingMedia.previews ? "Uploading…" : "Choose files"}
               </label>
               <span className="min-w-0 truncate text-sm text-subtle" aria-live="polite">
-                {previewFileName || (preview ? "Existing preview will be kept" : "No preview uploaded")}
+                {previews.length} of 5 preview items
               </span>
             </div>
-            <span id="preview-upload-hint" className="note">PNG, JPG, WEBP or PDF.</span>
+            <span id="preview-upload-hint" className="note">
+              One PDF or up to five PNG, JPG, or WebP images. Focus this area and paste copied images.
+            </span>
+            {previews.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {previews.map((item, index) => (
+                  <div key={item.url} className="min-w-0 overflow-hidden rounded-lg border bg-soft">
+                    {item.url.toLowerCase().endsWith(".pdf") ? (
+                      <div className="grid aspect-[2/3] place-items-center text-sm text-subtle">PDF preview</div>
+                    ) : (
+                      <img src={"/media/draft?path=" + encodeURIComponent(item.url) + "&variant=preview"}
+                        alt={`Preview image ${index + 1}`} className="block h-auto w-full" />
+                    )}
+                    <div className="flex items-center justify-between gap-2 p-2">
+                      <span className="min-w-0 truncate text-xs text-subtle">{item.name}</span>
+                      <button type="button" className="shrink-0 text-sm text-red-700 underline"
+                        aria-label={`Remove preview item ${index + 1}`}
+                        onClick={() => setPreviews(current => current.filter((_, i) => i !== index))}>
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         {mediaError && <p role="alert" className="text-red-700">{mediaError}</p>}
@@ -205,8 +305,8 @@ export default function DocumentEditor({ document }: { document?: Document }) {
       </form>
       <aside className="min-w-0">
         <h3>Shop preview</h3>
-        <div className="bg-soft rounded-xl aspect-[4/3] my-4 overflow-hidden">
-          {cover.startsWith("/covers/") && <img className="w-full h-full object-contain" src={"/media/draft?path=" + encodeURIComponent(cover)} referrerPolicy="no-referrer" alt="" />}
+        <div className="bg-soft rounded-xl aspect-[2/3] my-4 overflow-hidden">
+          {cover.startsWith("/covers/") && <img className="w-full h-full object-cover" src={"/media/draft?path=" + encodeURIComponent(cover)} referrerPolicy="no-referrer" alt="" />}
         </div>
         <p className="break-words">{title}</p>
         <strong>{money(Number(price))}</strong>

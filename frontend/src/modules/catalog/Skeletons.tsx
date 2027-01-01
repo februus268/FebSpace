@@ -7,7 +7,7 @@ export function ProductGridSkeleton({ home = false }: { home?: boolean }) {
       <LoadingStatus>Loading documents…</LoadingStatus>
       {Array.from({ length: home ? 8 : 12 }, (_, i) => (
         <Card className="p-2" key={i}>
-          <Skeleton className="h-auto aspect-[4/3] rounded-xl" />
+          <Skeleton className="h-auto aspect-[2/3] rounded-xl" />
           <div className="pt-4 px-2 sm:px-3 pb-2 sm:pb-3">
             <div className="between">
               <Skeleton className="h-4 w-1/3" />

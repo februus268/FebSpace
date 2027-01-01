@@ -4,6 +4,7 @@ import com.febspace.common.response.ApiResponse;
 import com.febspace.db.ProductsQueries;
 import com.febspace.product.internal.PrivateFileStorage;
 import com.febspace.product.internal.ProductService;
+import com.febspace.product.internal.PreviewImages;
 import com.febspace.product.internal.R2PublicStorage;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -39,18 +40,22 @@ public class ProductController {
     private final PrivateFileStorage privateFileStorage;
 
     public record ProductResponse(UUID id, String title, String slug, String description, String category,
-            long price, String coverImageUrl, String previewUrl, int downloadCount,
+            long price, String coverImageUrl, String previewUrl, List<String> previewUrls, int downloadCount,
             OffsetDateTime createdAt, OffsetDateTime updatedAt) {
 
         static ProductResponse from(ProductsQueries.ListPublishedProductsRow row) {
+            var previews = PreviewImages.parse(row.previewUrl());
             return new ProductResponse(row.id(), row.title(), row.slug(), row.description(), row.category(),
-                    row.price(), row.coverImageUrl(), row.previewUrl(), row.downloadCount(),
+                    row.price(), row.coverImageUrl(), previews.stream().findFirst().orElse(null), previews,
+                    row.downloadCount(),
                     row.createdAt(), row.updatedAt());
         }
 
         static ProductResponse from(ProductsQueries.GetProductBySlugRow row) {
+            var previews = PreviewImages.parse(row.previewUrl());
             return new ProductResponse(row.id(), row.title(), row.slug(), row.description(), row.category(),
-                    row.price(), row.coverImageUrl(), row.previewUrl(), row.downloadCount(),
+                    row.price(), row.coverImageUrl(), previews.stream().findFirst().orElse(null), previews,
+                    row.downloadCount(),
                     row.createdAt(), row.updatedAt());
         }
     }

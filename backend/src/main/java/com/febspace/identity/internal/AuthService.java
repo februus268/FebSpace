@@ -22,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private static final String INVALID_CREDENTIALS = "Invalid email or password.";
+    private static final String INVALID_CREDENTIALS =
+            "We couldn't sign you in with those details. Check your email and password, then try again. "
+            + "If you need a new password, choose Forgot password.";
 
     private final AccountLinks links;
     private final org.springframework.jdbc.core.JdbcTemplate db;
@@ -34,23 +36,44 @@ public class AuthService {
     public UUID signup(String email, String rawPassword, String fullName) throws SQLException {
         links.requireMail();
         links.checkPassword(rawPassword);
-        UUID id = register(email, rawPassword, fullName);
+        UUID id = registerPending(email, rawPassword, fullName);
         links.enroll(id, email.trim());
         return id;
     }
 
     @Transactional(rollbackFor = Exception.class)
     public UUID register(String email, String rawPassword, String fullName) throws SQLException {
-        // Check Email Existence
         if (usersQueries.getUserByEmail(email).isPresent()) {
-            throw new IllegalArgumentException("Email exists");
+            throw duplicateAccount();
         }
 
-        // Create New User In Transaction
         String hashedPassword = passwordEncoder.encode(rawPassword);
         return usersQueries.createUser(email, hashedPassword, fullName)
                 .orElseThrow(() -> new IllegalStateException("Failed to create user"))
                 .id();
+    }
+
+    private UUID registerPending(String email, String rawPassword, String fullName) throws SQLException {
+        var ids = db.query("""
+                INSERT INTO users(email,password_hash,full_name)
+                VALUES(lower(btrim(?)),?,?)
+                ON CONFLICT(email) DO UPDATE SET
+                    password_hash=EXCLUDED.password_hash,
+                    full_name=EXCLUDED.full_name,
+                    updated_at=now()
+                WHERE users.provider='LOCAL' AND users.status='ACTIVE'
+                  AND EXISTS(SELECT 1 FROM account_security s
+                      WHERE s.user_id=users.id AND s.verified_at IS NULL)
+                RETURNING id
+                """, (rs, n) -> rs.getObject("id", UUID.class),
+                email, passwordEncoder.encode(rawPassword), fullName);
+        if (ids.isEmpty()) throw duplicateAccount();
+        return ids.getFirst();
+    }
+
+    private static IllegalArgumentException duplicateAccount() {
+        return new IllegalArgumentException(
+                "An account with this email address already exists. Please sign in or reset your password.");
     }
 
     @Transactional
@@ -68,7 +91,9 @@ public class AuthService {
         if (Boolean.TRUE.equals(db.queryForObject(
                 "SELECT EXISTS(SELECT 1 FROM account_security WHERE user_id=? AND verified_at IS NULL)",
                 Boolean.class, user.id()))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Please verify your email before signing in.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Your email address still needs verification. Check your inbox or spam folder for the latest "
+                    + "link, then return here to sign in.");
         }
         return issueToken(user.id(), user.email(), user.role());
     }

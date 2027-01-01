@@ -103,7 +103,7 @@ Spring redirects to the frontend with a single-use code valid for 60 seconds. Th
 
 Sign in with an active ADMIN account and open `/admin` from the profile page. Registration only creates CUSTOMER accounts. Grant the store owner role separately through your administrator provisioning process.
 
-Upload one private PDF, ZIP or FIG per product (up to 25 MB), specify a whole VND price, and use separate public URLs for the cover and preview. New documents default to draft. Publishing makes them available in the shop. Archiving stops new purchases and preserves existing downloads. Replacing an original preserves the previous object.
+Upload one private PDF, ZIP or FIG per product (up to 25 MB), specify a whole VND price, and use a public cover plus one PDF or up to five preview images. Pasted and uploaded images are converted to WebP variants before they are stored in R2. New documents default to draft. Publishing makes them available in the shop. Archiving stops new purchases and preserves existing downloads. Replacing an original preserves the previous object.
 
 The overview uses Vietnam time and reports ledger entries for the selected month. Orders show the PayOS order code and transfer reference for reconciliation. The ledger is read-only.
 

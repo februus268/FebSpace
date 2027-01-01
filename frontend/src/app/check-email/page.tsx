@@ -1,0 +1,51 @@
+import { cookies } from "next/headers";
+import Link from "next/link";
+import { MailOpen } from "lucide-react";
+import { loginIntent } from "@/modules/auth/destination";
+import ResendVerification from "@/modules/auth/ResendVerification";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+
+export const metadata = {
+  title: "Check your email — FebSpace",
+  robots: { index: false },
+};
+
+export default async function CheckEmail({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const email = (await cookies()).get("febspace_pending_email")?.value;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === "string") params.set(key, value);
+  }
+  const next = loginIntent(params);
+  const query = next ? "?" + next : "";
+
+  return (
+    <Card className="mx-auto my-8 sm:my-16 max-w-lg px-5 py-9 sm:p-12 text-center">
+      <div className="mx-auto grid size-16 place-items-center rounded-full bg-blue-50 text-brand">
+        <MailOpen size={32} aria-hidden />
+      </div>
+      <h1 className="mt-5 text-3xl sm:text-4xl">Check your email</h1>
+      <p className="mt-4 text-base leading-6 text-subtle">
+        Open the verification link sent to{email
+          ? <strong className="block text-ink font-semibold [overflow-wrap:anywhere]">{email}</strong>
+          : " your registration email."}
+      </p>
+      <p className="mt-4 text-base leading-6">
+        Enter the password you just created to finish signing up. The link expires in 20 minutes.
+      </p>
+      <div className="mt-7 border-t pt-6">
+        <p className="mb-4 text-subtle">No email yet? Check your spam folder.</p>
+        {email ? <ResendVerification email={email} /> : (
+          <Button asChild className="w-full"><Link href="/resend-verification">Resend verification email</Link></Button>
+        )}
+      </div>
+      <div className="mt-6 grid gap-4">
+        <Link className="text-brand hover:underline" href={"/login" + query}>Already verified? Log in</Link>
+        <Link className="text-subtle underline underline-offset-4" href={"/register" + query}>Use a different email</Link>
+      </div>
+    </Card>
+  );
+}

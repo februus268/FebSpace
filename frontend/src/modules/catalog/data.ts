@@ -15,6 +15,7 @@ export type Product = {
   coverImageUrl: string | null;
   previewIsPdf?: boolean;
   previewUrl: string | null;
+  previewUrls?: string[];
   downloadCount: number;
   createdAt: string;
   updatedAt: string;

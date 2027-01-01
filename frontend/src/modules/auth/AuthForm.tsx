@@ -26,8 +26,6 @@ export default function AuthForm({ register }: { register: boolean }) {
       notify("This email already has an account. Use your original sign-in method.");
     else if (params.get("error") === "oauth")
       notify("Sign-in was cancelled or failed. Try again with a verified email.");
-    else if (!register && params.get("registered") === "1")
-      notify("Check your inbox and verify your email before logging in.");
   }, [register]);
   return (
     <form
@@ -145,7 +143,8 @@ export default function AuthForm({ register }: { register: boolean }) {
         )}
       </div>
       {(error || note) && (
-        <p role="status" className="text-subtle my-2 text-[13px]">
+        <p role="alert"
+          className="my-3 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm leading-5 text-red-800">
           {error || note}
         </p>
       )}
@@ -157,7 +156,6 @@ export default function AuthForm({ register }: { register: boolean }) {
       >
         {busy ? "Please wait…" : register ? "Create account" : "Log in"}
       </Button>
-      {!register && <Link className="block text-center mt-4 text-brand" href="/resend-verification">Resend verification email</Link>}
       {register && (
         <p className="text-[13px] text-subtle text-center font-normal mt-4 leading-5">
           By creating an account you accept the{" "}

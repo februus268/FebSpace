@@ -19,7 +19,7 @@ export function Cover({ item, size = "medium" }: {
       <div className="relative h-full w-full">
         {loaded !== url && <Skeleton className="absolute inset-0 h-full bg-zinc-200/60" />}
         <img src={url} alt="" loading={size === "medium" ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer"
-          className="cover-image relative h-full w-full object-contain"
+          className="cover-image relative h-full w-full object-cover"
           ref={image => {
             // Cached images may finish before hydration attaches the load handler.
             if (image?.complete) {

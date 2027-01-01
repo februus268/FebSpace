@@ -55,21 +55,20 @@ public class R2PublicStorage {
             throw new IllegalArgumentException("Only PNG, JPG, WEBP images or PDF previews are allowed.");
         }
 
-        String ext = switch (contentType) {
-            case "image/png" -> ".png";
-            case "image/webp" -> ".webp";
-            case "application/pdf" -> ".pdf";
-            default -> ".jpg";
-        };
         String key = folder + "/" + UUID.randomUUID();
         if (thumbnail == null && medium == null && large == null) {
+            String ext = switch (contentType) {
+                case "image/png" -> ".png";
+                case "image/webp" -> ".webp";
+                case "application/pdf" -> ".pdf";
+                default -> ".jpg";
+            };
             return put(file, key + ext);
         }
         if (!"covers".equals(folder) || !isWebp(thumbnail) || !isWebp(medium) || !isWebp(large)) {
             throw new IllegalArgumentException("A cover requires three WebP variants.");
         }
-        // Publish the URL only after the entire set is available.
-        put(file, key + "/original" + ext);
+        // Publish only display-ready variants; the uploaded original is not needed after conversion.
         put(thumbnail, key + "/thumbnail.webp");
         put(medium, key + "/medium.webp");
         return put(large, key + "/large.webp");

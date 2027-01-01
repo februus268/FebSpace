@@ -16,7 +16,7 @@ function serve(response, variant, result, head) {
   return new Response(head ? null : response.body, { status: response.status, headers });
 }
 
-async function lookup(id, variant, env) {
+async function lookup(id, variant, env, index = 0) {
   const response = await fetch("https://api.nvcongquyen.tech/api/v1/products?ids=" + id + "&limit=1", {
     headers: { "X-FebSpace-Key": env.FEBSPACE_SERVICE_KEY, Accept: "application/json" },
     signal: AbortSignal.timeout(12000),
@@ -30,7 +30,10 @@ async function lookup(id, variant, env) {
   const product = data[0];
   if (product?.id !== id) return null;
   const isPreview = variant === "preview";
-  const ref = isPreview ? product.previewUrl : product.coverImageUrl;
+  const previews = Array.isArray(product.previewUrls)
+    ? product.previewUrls
+    : product.previewUrl ? [product.previewUrl] : [];
+  const ref = isPreview ? previews[index] : product.coverImageUrl;
   if (!ref) return null;
   // Old absolute links are identifiers only. All reads use the bucket binding.
   const path = new URL(ref, "https://local.invalid").pathname;
@@ -49,15 +52,21 @@ export default {
     if (!env.FEBSPACE_SERVICE_KEY || !env.MEDIA) return fail(503);
 
     const [, id, variant] = match;
+    const rawIndex = url.searchParams.get("index");
+    const index = rawIndex === null ? 0 : /^\d+$/.test(rawIndex) ? Number(rawIndex) : -1;
+    if (variant === "preview" && (!Number.isInteger(index) || index < 0 || index >= 5)) return fail(404);
     const head = request.method === "HEAD";
-    if (!/^\?v=\d{13}$/.test(url.search)) url.search = "";
+    const revision = url.searchParams.get("v");
+    url.search = "";
+    if (variant === "preview") url.searchParams.set("index", String(index));
+    if (/^\d{13}$/.test(revision ?? "")) url.searchParams.set("v", revision);
     const key = new Request(url.href);
     const cache = caches.default;
     const hit = await cache.match(key).catch(() => null);
     if (hit) return serve(hit, variant, "HIT", head);
     let stage = "catalog";
     try {
-      const name = await lookup(id, variant, env);
+      const name = await lookup(id, variant, env, index);
       if (!name) return fail(404);
       stage = "storage";
       const object = await env.MEDIA.get(name);

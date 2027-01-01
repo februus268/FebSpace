@@ -48,7 +48,15 @@ public class AccountLinks {
 
     @Transactional
     public void enroll(UUID id, String email) {
-        db.update("INSERT INTO account_security(user_id) VALUES(?)", id);
+        int enrolled = db.update("""
+                INSERT INTO account_security(user_id) VALUES(?)
+                ON CONFLICT(user_id) DO UPDATE SET verified_at=NULL
+                WHERE account_security.verified_at IS NULL
+                """, id);
+        if (enrolled != 1) {
+            throw new IllegalArgumentException(
+                    "An account with this email address already exists. Please sign in or reset your password.");
+        }
         issue(id, email, "verify");
     }
 

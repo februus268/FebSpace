@@ -10,11 +10,15 @@ const source = process.env.FEBSPACE_API_URL || "local";
 function storefrontProduct(item: Product): Product {
   const base = "/media/" + item.id;
   const revision = "?v=" + Date.parse(item.updatedAt);
+  const references = item.previewUrls?.length ? item.previewUrls : item.previewUrl ? [item.previewUrl] : [];
+  const previewUrls = references.slice(0, 5).map((_, index) =>
+    base + "/preview?index=" + index + "&v=" + Date.parse(item.updatedAt));
   return {
     ...item,
     coverImageUrl: item.coverImageUrl ? base + "/large" + revision : null,
     previewIsPdf: /\.pdf(?:[?#]|$)/i.test(item.previewUrl ?? ""),
-    previewUrl: item.previewUrl ? base + "/preview" + revision : null,
+    previewUrls,
+    previewUrl: previewUrls[0] ?? null,
   };
 }
 

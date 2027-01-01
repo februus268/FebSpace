@@ -8,7 +8,7 @@ export function Card({ item }: { item: Product }) {
   return (
     <MagicCard>
       <article className="product-card h-full p-2 flex flex-col relative min-w-0">
-        <div className="rounded-xl bg-soft overflow-hidden aspect-[4/3]">
+        <div className="rounded-xl bg-soft overflow-hidden aspect-[2/3]">
           <Cover item={item} />
         </div>
         <div className="pt-4 px-2 sm:px-3 pb-2 sm:pb-3 flex-1 flex flex-col">

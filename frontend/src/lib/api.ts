@@ -103,6 +103,6 @@ export async function mediaResponse(path: string, admin = false) {
     "X-Frame-Options": "SAMEORIGIN",
     // Only successful, anonymous catalog reads are shared. Never serve stale media on errors.
     "Vercel-CDN-Cache-Control": admin ? "no-store" : "public, s-maxage=60",
-    "Cache-Control": admin || path.endsWith("/preview") ? "private, no-store" : "private, max-age=60",
+    "Cache-Control": admin || path.split("?")[0].endsWith("/preview") ? "private, no-store" : "private, max-age=60",
   } });
 }

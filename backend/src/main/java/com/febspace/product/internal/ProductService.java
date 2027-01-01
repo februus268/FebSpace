@@ -49,6 +49,7 @@ public class ProductService {
             if (storageKey == null || storageKey.isBlank()) {
                 throw new IllegalArgumentException("Storage key is required.");
             }
+            PreviewImages.parse(previewUrl);
             if (status == null || !STATUSES.contains(status)) {
                 throw new IllegalArgumentException("Invalid product status.");
             }

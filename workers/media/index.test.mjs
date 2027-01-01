@@ -58,6 +58,21 @@ test("unpublished, mismatched or private objects never enter the cache", async t
   assert.equal(cache.size, 0);
 });
 
+test("preview indices select the corresponding published image and reject out-of-range pages", async t => {
+  const previews = [
+    "/previews/12345678-1234-4321-8123-123456789abc.webp",
+    "/previews/87654321-4321-4321-8123-abcdefabcdef.webp",
+  ];
+  const { request, get } = setup(t, [{ ...product, previewUrls: previews }]);
+
+  assert.equal(await (await request("preview?index=0")).text(),
+    "previews/12345678-1234-4321-8123-123456789abc.webp");
+  assert.equal(await (await request("preview?index=1")).text(),
+    "previews/87654321-4321-4321-8123-abcdefabcdef.webp");
+  assert.equal((await request("preview?index=5")).status, 404);
+  assert.equal(get.mock.callCount(), 2);
+});
+
 test("missing objects and service errors stay uncached", async t => {
   const { request, get, cache, catalog } = setup(t);
   get.mock.mockImplementationOnce(async () => null);

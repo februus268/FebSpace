@@ -33,13 +33,17 @@ Ví dụ dữ liệu quản trị khi xuất bản sản phẩm miễn phí
   "category": "ACADEMIC",
   "price": 0,
   "coverImageUrl": "https://cdn.example.org/sql.webp",
-  "previewUrl": "https://cdn.example.org/sql-preview.pdf",
+  "previewUrl": "https://cdn.example.org/sql-preview-1.webp",
+  "previewUrls": [
+    "https://cdn.example.org/sql-preview-1.webp",
+    "https://cdn.example.org/sql-preview-2.webp"
+  ],
   "storageKey": "private/sql-v1.pdf",
   "status": "PUBLISHED"
 }
 ```
 
-Các loại hợp lệ gồm TECH, ACADEMIC, TEMPLATE, CAREER. Trạng thái gồm DRAFT, PUBLISHED, ARCHIVED. Không trả storageKey trong phản hồi công khai. Kiểm tra quyền ADMIN ở máy chủ.
+Preview công khai nhận một PDF hoặc tối đa năm ảnh. `previewUrl` tiếp tục là phần tử đầu tiên để tương thích; `previewUrls` chứa toàn bộ ảnh. Ảnh tải lên được chuyển sang WebP trước khi lưu vào R2. Các loại hợp lệ gồm TECH, ACADEMIC, TEMPLATE, CAREER. Trạng thái gồm DRAFT, PUBLISHED, ARCHIVED. Không trả storageKey trong phản hồi công khai. Kiểm tra quyền ADMIN ở máy chủ.
 
 ## Đơn hàng và thư viện
 

@@ -18,3 +18,16 @@ export async function addCoverVariants(body: FormData, file: File) {
     body.set(name, new Blob([new Uint8Array(bytes)], { type: "image/webp" }), name + ".webp");
   }
 }
+
+export async function optimizePreviewImage(body: FormData, file: File) {
+  const image = sharp(await file.arrayBuffer(), { limitInputPixels: 36_000_000 });
+  const { format } = await image.metadata();
+  if (!format || !["jpeg", "png", "webp"].includes(format) || file.type !== "image/" + format) {
+    throw new Error("Invalid preview image");
+  }
+  const bytes = await image.rotate()
+    .resize({ width: 1600, height: 2400, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 86, effort: 6 })
+    .toBuffer();
+  body.set("file", new Blob([new Uint8Array(bytes)], { type: "image/webp" }), "preview.webp");
+}

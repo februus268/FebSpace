@@ -98,11 +98,15 @@ export function ProductInfo({ item, reviews, owned, tab, select }: {
       <TabsContent value="Contents">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <h2>Inside this document</h2>
-          {item.previewUrl && <ProductPreview src={item.previewUrl} title={item.title} />}
+          {item.previewUrl && <ProductPreview src={item.previewUrl}
+            sources={item.previewUrls?.length ? item.previewUrls : [item.previewUrl]} title={item.title} />}
         </div>
         {item.previewUrl && !item.previewIsPdf ? (
-          <div className="mt-5 bg-soft rounded-xl p-3 sm:p-6">
-            <img src={item.previewUrl} alt={item.title + " sample page"} className="mx-auto w-full max-w-2xl shadow-sm" />
+          <div className="mt-5 grid gap-4">
+            {(item.previewUrls?.length ? item.previewUrls : [item.previewUrl]).map((src, index) => (
+              <img key={src} src={src} alt={`${item.title} sample image ${index + 1}`}
+                className="block h-auto w-full shadow-sm" />
+            ))}
           </div>
         ) : (
           <p className="mt-4 max-w-prose text-base leading-7 whitespace-pre-wrap break-words">

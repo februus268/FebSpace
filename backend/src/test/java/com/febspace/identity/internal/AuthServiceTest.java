@@ -121,6 +121,27 @@ class AuthServiceTest {
     }
 
     @Test
+    void signupReusesUnverifiedAccountAndReissuesItsVerificationLink() throws Exception {
+        String email = UUID.randomUUID() + "@example.test";
+        UUID id = authService.signup(email, "first-password", "First Name");
+        String previousDigest = jdbc.queryForObject(
+                "SELECT digest FROM account_links WHERE user_id=? AND purpose='verify'", String.class, id);
+
+        UUID repeatedId = authService.signup(email, "second-password", "Updated Name");
+
+        assertEquals(id, repeatedId);
+        assertNotEquals(previousDigest, jdbc.queryForObject(
+                "SELECT digest FROM account_links WHERE user_id=? AND purpose='verify'", String.class, id));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT count(*) FROM account_links WHERE user_id=? AND purpose='verify'", Integer.class, id));
+        assertEquals("Updated Name", usersQueries.getUserByEmail(email).orElseThrow().fullName());
+        assertTrue(passwordEncoder.matches("second-password",
+                usersQueries.getUserByEmail(email).orElseThrow().passwordHash()));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> authService.login(email, "second-password"));
+    }
+
+    @Test
     void login_validCredentials_returnsSignedToken() throws Exception {
         String email = faker.internet().safeEmailAddress(faker.internet().uuidv4());
         String password = faker.internet().password(12, 20);
@@ -174,7 +195,7 @@ class AuthServiceTest {
 
     private void assertLoginRejected(String email, String password) {
         var error = assertThrows(IllegalArgumentException.class, () -> authService.login(email, password));
-        assertEquals("Invalid email or password.", error.getMessage());
+        assertTrue(error.getMessage().startsWith("We couldn't sign you in with those details."));
     }
 
     @Test

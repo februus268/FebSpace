@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Expand, ZoomIn, ZoomOut } from "lucide-react";
+import { Expand, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 
@@ -41,7 +41,7 @@ function PreviewFile({ src, title }: { src: string; title: string }) {
     <div className="relative bg-soft">
       <div className="max-h-[74dvh] overflow-auto overscroll-contain">
         <img src={file.url} alt={title + " preview"} onError={() => setFailed(true)}
-          className={zoom ? "block w-[180%] max-w-none" : "block mx-auto max-h-[74dvh] object-contain"} />
+          className={zoom ? "block w-[180%] max-w-none" : "block h-auto w-full"} />
       </div>
       <Button className="absolute bottom-3 right-3 shadow" size="icon" onClick={() => setZoom(!zoom)}
         aria-label={zoom ? "Zoom out" : "Zoom in"}>
@@ -51,7 +51,11 @@ function PreviewFile({ src, title }: { src: string; title: string }) {
   );
 }
 
-export function ProductPreview({ src, title }: { src: string; title: string }) {
+export function ProductPreview({ src, sources = [src], title }: {
+  src: string; sources?: string[]; title: string;
+}) {
+  const [page, setPage] = useState(0);
+  const current = sources[page] ?? src;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -61,7 +65,21 @@ export function ProductPreview({ src, title }: { src: string; title: string }) {
         overlayClassName="bg-black/60 backdrop-blur-sm motion-reduce:animate-none"
         className="gap-0 overflow-hidden p-0 sm:max-w-[min(92vw,1080px)] motion-reduce:animate-none">
         <DialogTitle className="truncate py-4 pl-5 pr-14 text-base">{title}</DialogTitle>
-        <PreviewFile src={src} title={title} />
+        <PreviewFile key={current} src={current} title={title} />
+        {sources.length > 1 && (
+          <div className="flex items-center justify-center gap-5 border-t py-3">
+            <Button variant="outline" size="icon" aria-label="Previous preview image"
+              disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>
+              <ChevronLeft size={18} />
+            </Button>
+            <span aria-live="polite">Preview {page + 1} of {sources.length}</span>
+            <Button variant="outline" size="icon" aria-label="Next preview image"
+              disabled={page === sources.length - 1}
+              onClick={() => setPage(value => Math.min(sources.length - 1, value + 1))}>
+              <ChevronRight size={18} />
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

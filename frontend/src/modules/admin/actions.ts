@@ -2,7 +2,7 @@
 
 import { api, ApiError } from "@/lib/api";
 import { editorPath } from "./media";
-import { addCoverVariants } from "./cover-variants";
+import { addCoverVariants, optimizePreviewImage } from "./cover-variants";
 import { CATALOG_TAG } from "../catalog/products";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -23,6 +23,8 @@ export async function uploadPublicMedia(
   const file = form.get("file");
   if (!(file instanceof File) || !file.size)
     return { error: "Choose a file to upload." };
+  if (file.size > 25 * 1024 * 1024)
+    return { error: "Choose an image or preview file up to 25 MB." };
 
   const body = new FormData();
   body.set("file", file);
@@ -31,6 +33,12 @@ export async function uploadPublicMedia(
       await addCoverVariants(body, file);
     } catch {
       return { error: "Choose a valid JPG, PNG or WebP cover up to 36 megapixels." };
+    }
+  } else if (file.type !== "application/pdf") {
+    try {
+      await optimizePreviewImage(body, file);
+    } catch {
+      return { error: "Choose a valid JPG, PNG or WebP preview up to 36 megapixels." };
     }
   }
   try {
