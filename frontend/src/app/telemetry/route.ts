@@ -1,14 +1,37 @@
 import { api, ApiError } from "@/lib/api";
 import { NextRequest } from "next/server";
+import { origin as storefront } from "@/lib/seo";
+
+// Some edge proxies stream JSON without forwarding Content-Length.
+async function readSample(request: NextRequest) {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const buffer = new Uint8Array(256);
+  let length = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    if (value.length > buffer.length - length) {
+      await reader.cancel();
+      return null;
+    }
+    buffer.set(value, length);
+    length += value.length;
+  }
+  return JSON.parse(new TextDecoder().decode(buffer.subarray(0, length)));
+}
 
 export async function POST(request: NextRequest) {
-  const length = Number(request.headers.get("content-length"));
-  if (request.headers.get("origin") !== request.nextUrl.origin ||
-      request.headers.get("content-type") !== "application/json" ||
-      !Number.isInteger(length) || length < 1 || length > 256) {
-    return new Response(null, { status: 400 });
+  // Same-origin browser POSTs may omit Origin when the referrer is suppressed.
+  const site = request.headers.get("sec-fetch-site");
+  const origin = request.headers.get("origin");
+  if (site ? site !== "same-origin" : origin !== storefront && origin !== request.nextUrl.origin) {
+    return new Response(null, { status: 403 });
   }
-  const sample = await request.json().catch(() => null);
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {
+    return new Response(null, { status: 415 });
+  }
+  const sample = await readSample(request).catch(() => null);
   if (!sample || !["home","shop","product","account","checkout","auth","other"].includes(sample.page) ||
       !["LCP","INP","CLS","TTFB","FCP","JS_ERROR","REJECTION","RENDER_ERROR"].includes(sample.metric) ||
       !Number.isFinite(sample.value) || sample.value < 0 || sample.value > 120000) {
