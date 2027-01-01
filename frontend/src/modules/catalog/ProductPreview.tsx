@@ -55,7 +55,7 @@ export function ProductPreview({ src, title }: { src: string; title: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="w-full mt-2">Open preview <Expand size={16} /></Button>
+        <Button className="ml-auto rounded-[10px] px-3 sm:px-5">Open preview <Expand size={18} /></Button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}
         overlayClassName="bg-black/60 backdrop-blur-sm motion-reduce:animate-none"

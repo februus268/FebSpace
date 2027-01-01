@@ -13,6 +13,7 @@ function storefrontProduct(item: Product): Product {
   return {
     ...item,
     coverImageUrl: item.coverImageUrl ? base + "/large" + revision : null,
+    previewIsPdf: /\.pdf(?:[?#]|$)/i.test(item.previewUrl ?? ""),
     previewUrl: item.previewUrl ? base + "/preview" + revision : null,
   };
 }

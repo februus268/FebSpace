@@ -1,67 +1,67 @@
 "use client";
-import { NumberTicker } from "@/shared/magicui/number-ticker";
 
-import { Card as Panel } from "@/shared/ui/card";
-import { Button } from "@/shared/ui/button";
+import { useState } from "react";
 import Link from "next/link";
-import { ProductPreview } from "./ProductPreview";
-import { type Product, categories, money } from "./data";
-import { Cover } from "./Cover";
+import { Check, ChevronRight, CreditCard, Info, Mail, Star } from "lucide-react";
+import { categories } from "./data";
+import { ProductGallery } from "./ProductGallery";
+import { ProductInfo, type Reviews } from "./ProductInfo";
+import { PurchaseBar, type PurchaseProps } from "./PurchaseBar";
 
-export default function Gallery({ item, owned, pending }: { item: Product; owned?: string; pending: boolean }) {
-  const updated = new Date(item.updatedAt).toLocaleDateString("en-GB", {
-    dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh",
-  });
+function Description({ text }: { text: string }) {
   return (
-    <div className="split">
-      <Panel asChild>
-        <section className="p-2">
-          <div className="bg-soft rounded-xl aspect-[4/3] overflow-hidden">
-            <Cover item={item} size="large" />
+    <div className="grid gap-3 mt-6 text-base leading-6">
+      {text.split(/\r?\n/).filter(Boolean).map((line, i) => {
+        if (/^[-*] /.test(line)) return (
+          <p key={i} className="flex items-start gap-3">
+            <Check size={18} className="mt-1 text-brand" />{line.slice(2)}
+          </p>
+        );
+        if (line.startsWith("> ")) return (
+          <p key={i} className="flex items-start gap-3 text-subtle">
+            <Info size={18} className="mt-1" />{line.slice(2)}
+          </p>
+        );
+        return <p key={i}>{line}</p>;
+      })}
+    </div>
+  );
+}
+
+export default function Gallery(props: PurchaseProps & { reviews: Reviews | null }) {
+  const { item, reviews, owned } = props;
+  const [tab, select] = useState("Overview");
+  const category = categories[item.category];
+  return (
+    <div className="document-detail">
+      <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 text-subtle mb-6">
+        <Link href="/">Home</Link><ChevronRight size={16} />
+        <Link href="/shop">Shop</Link><ChevronRight size={16} />
+        <Link href={"/shop?category=" + item.category}>{category}</Link>
+      </nav>
+      <div className="document-layout">
+        <ProductGallery item={item} />
+        <section className="min-w-0 [overflow-wrap:anywhere]">
+          <Link href={"/shop?category=" + item.category} className="category-label text-brand font-medium">{category}</Link>
+          <h1 className="mt-3 text-balance">{item.title}</h1>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 items-center mt-4 text-subtle tabular-nums">
+            <span>{item.downloadCount.toLocaleString("en-US")} {item.downloadCount === 1 ? "download" : "downloads"}</span>
+            <span aria-hidden>·</span>
+            <a href="#document-info" onClick={() => select("Reviews")} className="flex items-center gap-1 hover:underline">
+              {reviews?.reviewCount ? <><Star size={16} className="fill-amber-400 text-amber-600" />{reviews.ratingValue} / 5 ({reviews.reviewCount})</>
+                : owned ? "Write a review" : reviews ? "No reviews yet" : "Reviews"}
+            </a>
           </div>
-          {item.previewUrl && <ProductPreview src={item.previewUrl} title={item.title} />}
+          <Description text={item.description} />
+          <PurchaseBar {...props} />
+          <div className="mt-5 flex items-center flex-wrap gap-4 text-subtle">
+            {item.price > 0 && !owned && <span className="flex items-center gap-2 border-r pr-4"><CreditCard size={18} />PayOS</span>}
+            <span className="flex items-center gap-2"><Mail size={18} />Email delivery</span>
+            {owned && <Link href="/account/orders" className="text-brand">My orders</Link>}
+          </div>
         </section>
-      </Panel>
-      <Panel asChild>
-        <aside className="pad">
-          <div className="category-label note">
-            <Link href="/shop">Shop</Link> /{" "}
-            <Link href={"/shop?category=" + item.category}>{categories[item.category]}</Link>
-          </div>
-          <h1 className="mt-3 break-words">{item.title}</h1>
-          <p className="text-subtle text-base leading-7 mt-4 whitespace-pre-wrap break-words">
-            {item.description}
-          </p>
-          <dl className="grid grid-cols-2 gap-3 my-6 border-y py-4">
-            {[["Downloads", item.downloadCount], ["Last updated", updated]].map(([label, value]) => (
-              <div className="grid gap-1" key={label}>
-                <dt className="note">{label}</dt>
-                <dd className="font-medium tabular-nums">{typeof value === "number" ? <NumberTicker value={value} /> : value}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="between flex-wrap mb-5">
-            <strong className="large">{money(item.price)}</strong>
-            <Link className="note" href="/policies#section3">Personal license</Link>
-          </div>
-          <div className="purchase-bar">
-            {owned ? (
-              <Button asChild variant="default" className="w-full">
-                <a href={`/account/orders/${owned}/download`} download>Download</a>
-              </Button>
-            ) : (
-              <Button asChild variant="default">
-                <Link className="w-full h-12 text-base" href={"/checkout?buy=" + item.id}>
-                  {pending ? "Resume payment" : item.price ? "Buy now" : "Get document"}
-                </Link>
-              </Button>
-            )}
-          </div>
-          <p className="note mt-6">
-            Completed purchases are available in <Link className="text-brand" href="/account/orders">My orders</Link>.
-          </p>
-        </aside>
-      </Panel>
+      </div>
+      <ProductInfo item={item} reviews={reviews} owned={owned} tab={tab} select={select} />
     </div>
   );
 }

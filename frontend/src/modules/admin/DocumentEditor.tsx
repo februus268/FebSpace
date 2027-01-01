@@ -73,6 +73,7 @@ export default function DocumentEditor({ document }: { document?: Document }) {
         </label>
         <label>Description
           <textarea name="description" className={field} required rows={5} defaultValue={document?.description} />
+          <span className="note font-normal">Start a line with “- ” for a highlight or “&gt; ” for a note.</span>
         </label>
         <div className="grid sm:grid-cols-2 gap-4">
           <label>Category

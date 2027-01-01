@@ -13,6 +13,7 @@ export type Product = {
   description: string;
   price: number;
   coverImageUrl: string | null;
+  previewIsPdf?: boolean;
   previewUrl: string | null;
   downloadCount: number;
   createdAt: string;
