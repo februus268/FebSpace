@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useContext } from "react";
 
 const Language = createContext<"vi" | "en">("vi");
@@ -11,13 +12,15 @@ export function T({ en, vi }: { en: string; vi: string }) {
 }
 
 export function LanguageSwitch() {
+  const router = useRouter();
   const vi = useVietnamese();
   return (
     <button type="button" className="ml-auto h-11 px-2 text-sm font-medium text-subtle hover:text-brand"
       aria-label={vi ? "Switch to English" : "Chuyển sang tiếng Việt"}
       onClick={() => {
         document.cookie = "febspace_lang=" + (vi ? "en" : "vi") + "; Path=/; Max-Age=31536000; SameSite=Lax";
-        location.reload();
+        // Keep one-use verification tokens and partially filled forms in memory.
+        router.refresh();
       }}>
       {vi ? "EN" : "VI"}
     </button>
@@ -43,11 +46,11 @@ const labels: Record<string,string> = {
   "All categories":"Tất cả danh mục", "Latest documents":"Tài liệu mới", "View all":"Xem tất cả",
   "Overview":"Tổng quan", "Contents":"Nội dung", "Reviews":"Đánh giá", "FAQ":"FAQ",
   "Profile":"Hồ sơ", "My orders":"Đơn hàng", "My library":"Thư viện", "Wishlist":"Đã lưu", "Recently viewed":"Đã xem gần đây",
-  "Document":"Tài liệu", "Delivery":"Nhận tài liệu", "Email & My orders":"Email và đơn hàng", "Last updated":"Cập nhật", "License":"Giấy phép",
+  "Document":"Tài liệu", "Delivery":"Nhận tài liệu", "My orders & library":"Đơn hàng và thư viện", "Last updated":"Cập nhật", "License":"Giấy phép",
   "Where is my download link?":"Tôi nhận tài liệu ở đâu?",
-  "Delivered directly to your registered email along with your PDF receipt (no public download links).":"Tài liệu và biên nhận PDF được gửi tới email đã đăng ký. Bạn cũng có thể tải lại trong Thư viện.",
+  "We email you a link to your order. Sign in to download the document and PDF receipt from My orders.":"Email có liên kết đến đơn hàng. Đăng nhập để tải tài liệu và biên nhận PDF trong mục Đơn hàng.",
   "Can I get a refund?":"Tôi có thể được hoàn tiền không?",
-  "No refunds are issued once the digital file and PDF receipt have been emailed, unless the file is corrupted.":"Sau khi gửi tài liệu và biên nhận, FebSpace chỉ xem xét hoàn tiền nếu tệp bị hỏng.",
+  "Once the order link has been emailed, the purchase is final unless the file is corrupted.":"Sau khi gửi liên kết đơn hàng qua email, FebSpace chỉ xem xét hoàn tiền nếu tệp bị hỏng.",
   "Can I use a document in client work?":"Tôi có thể dùng tài liệu cho khách hàng không?",
   "Personal use only. Contact us before using a document in client work.":"Giấy phép chỉ dành cho cá nhân. Hãy liên hệ trước khi dùng cho khách hàng.",
   "How do I get a new version?":"Tôi nhận bản cập nhật bằng cách nào?",
@@ -59,10 +62,11 @@ const labels: Record<string,string> = {
   "Can I share my copy?":"Tôi được chia sẻ tài liệu không?",
   "Order Support":"Hỗ trợ đơn hàng", "License Upgrade":"Nâng cấp giấy phép", "Custom Request":"Yêu cầu riêng",
   "Document published":"Tài liệu đã đăng", "Documents published":"Tài liệu đã đăng",
-  "Automated email delivery":"Giao tự động qua email", "Lifetime updates":"Cập nhật trọn đời",
+  "Automatic order emails":"Email xác nhận tự động", "Lifetime updates":"Cập nhật trọn đời",
   "Full name":"Họ và tên", "Sign-in method":"Cách đăng nhập", "Member since":"Ngày tham gia",
   "Pending":"Chờ thanh toán", "Completed":"Hoàn tất", "Cancelled":"Đã hủy", "Refunded":"Đã hoàn tiền",
-  "Order placed":"Đã đặt đơn", "Order completed":"Đã hoàn tất", "Payment received":"Đã nhận tiền", "Files emailed":"Đã gửi email",
+  "Order placed":"Đã đặt đơn", "Order completed":"Đã hoàn tất", "Payment received":"Đã nhận tiền", "Order link emailed":"Đã gửi liên kết đơn hàng",
+  "Reset your password":"Đặt lại mật khẩu", "Forgot password?":"Quên mật khẩu?",
   "Verify your email":"Xác thực email", "Reset password":"Đặt lại mật khẩu", "Forgot password":"Quên mật khẩu",
   "Resend verification email":"Gửi lại email xác thực", "Create VietQR":"Tạo mã VietQR", "Get free document":"Nhận tài liệu",
   "Retry payment setup":"Thử tạo lại thanh toán", "Pay the new price":"Thanh toán theo giá mới",

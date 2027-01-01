@@ -92,7 +92,7 @@ export default function AuthForm({ register }: { register: boolean }) {
           />
           {register && (
             <span className="note leading-5 font-normal">
-              <T en="We’ll send your verification link and receipts here." vi="Liên kết xác thực và biên nhận sẽ được gửi tới địa chỉ này." />
+              <T en="We’ll send verification and order links here." vi="Liên kết xác thực và liên kết đơn hàng sẽ được gửi tới địa chỉ này." />
             </span>
           )}
         </label>

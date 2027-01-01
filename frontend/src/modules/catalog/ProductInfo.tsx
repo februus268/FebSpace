@@ -14,7 +14,7 @@ function Overview({ item, format }: { item: Product; format?: string }) {
   const date = new Intl.DateTimeFormat(useVietnamese() ? "vi-VN" : "en-GB", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
   const specs = [
     { icon: FileText, label: "Document", value: format || categories[item.category] },
-    { icon: Mail, label: "Delivery", value: "Email & My orders" },
+    { icon: Mail, label: "Delivery", value: "My orders & library" },
     { icon: CalendarDays, label: "Last updated", value: date.format(new Date(item.updatedAt)) },
     { icon: KeyRound, label: "License", value: <Link href="/policies#section3" className="underline underline-offset-4 decoration-line"><T en="Personal" vi="Cá nhân" /></Link> },
   ];
@@ -35,7 +35,7 @@ function Overview({ item, format }: { item: Product; format?: string }) {
 }
 
 const questions = [
-  ["How do I get my document?", <><T en="Once your order is complete, check your email or open" vi="Sau khi đơn hoàn tất, kiểm tra email hoặc mở" /> <Link className="text-brand" href="/account/orders"><T en="My orders" vi="Đơn hàng" /></Link> <T en="to download your document." vi="để tải tài liệu." /></>],
+  ["How do I get my document?", <><T en="Follow the link in your email or sign in and open" vi="Mở liên kết trong email hoặc đăng nhập và vào" /> <Link className="text-brand" href="/account/orders"><T en="My orders" vi="Đơn hàng" /></Link> <T en="to download your document." vi="để tải tài liệu." /></>],
   ["Can I download it again?", "Yes. Sign in with the account you used for your order and open My orders."],
   ["Can I share my copy?", <><T en="The" vi="Với" /> <Link href="/policies#section3" className="text-brand"><T en="personal license" vi="giấy phép cá nhân" /></Link> <T en="covers one person. You can print your copy for yourself. Sharing or reselling the file is not allowed." vi="bạn có thể in để sử dụng riêng. Không được chia sẻ hoặc bán lại." /></>],
 ] as const;

@@ -15,12 +15,12 @@ import { email } from "@/shared/brand";
 const questions = [
   [
     "Where is my download link?",
-    "Delivered directly to your registered email along with your PDF receipt (no public download links).",
+    "We email you a link to your order. Sign in to download the document and PDF receipt from My orders.",
     "/account/orders",
   ],
   [
     "Can I get a refund?",
-    "No refunds are issued once the digital file and PDF receipt have been emailed, unless the file is corrupted.",
+    "Once the order link has been emailed, the purchase is final unless the file is corrupted.",
     "/policies#section2",
   ],
   [
@@ -104,7 +104,7 @@ export default function About({ published }: { published: number | null }) {
               <div className="grid sm:grid-cols-3 gap-4 border-t border-line pt-6">
                 {[
                   [published ?? "—", published === 1 ? "Document published" : "Documents published"],
-                  ["100%", "Automated email delivery"],
+                  ["100%", "Automatic order emails"],
                   ["Free", "Lifetime updates"],
                 ].map(([value, label]) => (
                   <div key={label}>

@@ -62,7 +62,7 @@ export default function Gallery(props: PurchaseProps & ReviewProps) {
           <PurchaseBar {...props} />
           <div className="mt-4 flex items-center flex-wrap gap-3 text-subtle">
             {item.price > 0 && !owned && <span className="flex items-center gap-2 border-r pr-3"><CreditCard size={18} /><T en="VietQR via PayOS" vi="VietQR qua PayOS" /></span>}
-            <span className="flex items-center gap-2"><Mail size={18} /><T en="Email delivery" vi="Gửi qua email" /></span>
+            <span className="flex items-center gap-2"><Mail size={18} /><T en="Order link by email" vi="Link đơn hàng qua email" /></span>
             {owned && <Link href="/account/orders" className="text-brand"><T en="My orders" vi="Đơn hàng" /></Link>}
           </div>
         </section>

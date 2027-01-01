@@ -19,9 +19,10 @@ export default async function Checkout({
   const { buy, order } = await searchParams;
   if (!order && !buy) redirect("/account/orders");
   if (!isId(order ?? buy)) notFound();
-  if (!(await getSession())) redirect("/login?" + (order ? "order=" + order : "buy=" + buy));
+  const login = "/login?" + (order ? "order=" + order : "buy=" + buy);
+  if (!(await getSession())) redirect(login);
   const [profile, lookup] = await Promise.all([
-    getProfile(),
+    getProfile(login),
     api<Order | null>(order ? "orders/" + order : "orders/product/" + buy)
       .then(value => ({ value }), (error: unknown) => ({ error })),
   ]);

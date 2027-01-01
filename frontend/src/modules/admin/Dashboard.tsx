@@ -1,3 +1,5 @@
+import { Reliability } from "./Reliability";
+import { Activity } from "lucide-react";
 import { ReviewInbox } from "./ReviewInbox";
 import { Star } from "lucide-react";
 import { editorPath, editorPreviewPaths } from "./media";
@@ -21,6 +23,7 @@ const sections = [
   ["customers", "Customers", UserRound],
   ["ledger", "Ledger", BookOpen],
   ["reviews", "Reviews", Star],
+  ["operations", "Operations", Activity],
 ] as const;
 
 type Order = {
@@ -105,7 +108,7 @@ async function Editor({ id }: { id: string }) {
   }
 }
 
-export type AdminParams = { view?: string; month?: string; edit?: string; page?: string; saved?: string };
+export type AdminParams = { view?: string; month?: string; edit?: string; page?: string; saved?: string; section?: string; result?: string };
 
 export default function Dashboard({ params }: { params: AdminParams }) {
   const [view, title] = sections.find(([key]) => key === params.view) ?? sections[0];
@@ -130,7 +133,7 @@ export default function Dashboard({ params }: { params: AdminParams }) {
               </Button>
             </div>
             {params.saved === "1" && <NoticeOnMount message="Document saved." />}
-            {view === "reviews" ? <ReviewInbox page={page} /> : view === "overview" ? (
+            {view === "operations" ? <><Operations /><Reliability section={params.section} result={params.result} page={page} /></> : view === "reviews" ? <ReviewInbox page={page} /> : view === "overview" ? (
               <><Revenue month={params.month} /><Operations /><Records view="orders" recent /></>
             ) : <Records view={view} page={Number.isInteger(page) && page > 0 && page < 140000000 ? page : 1} />}
           </>
@@ -153,7 +156,7 @@ async function Operations() {
   return (
     <Card className="pad grid gap-4">
       <div className="between flex-wrap gap-2">
-        <h2>Operations</h2>
+        <Link className="text-brand font-medium" href="/admin?view=operations">Operations →</Link>
         <span className="note">{data.mailConfigured ? "Email configured" : "Email setup required"}</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -162,6 +165,8 @@ async function Operations() {
             <p className="note">{label}</p><strong className="text-2xl">{value}</strong>
           </div>)}
       </div>
+      {data.review > 0 && <Link role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900" href="/admin?view=operations&section=alerts">{data.review} PayOS transactions need review →</Link>}
+      {data.failed > 0 && <Link className="text-red-700" href="/admin?view=operations&section=failed">Review failed emails →</Link>}
       <h3>Events in the last 24 hours</h3>
       {data.events.map(item => <p key={item.event} className="between">{item.event}<strong>{item.total}</strong></p>)}
       {!data.events.length && <p className="note">No errors or rate limits recorded.</p>}

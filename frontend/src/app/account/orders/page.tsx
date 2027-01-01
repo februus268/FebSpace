@@ -2,7 +2,8 @@ import { Label, T } from "@/shared/language";
 import ResendButton from "@/modules/checkout/ResendButton";
 import { StatePanel } from "@/shared/ui/state-panel";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { isId } from "@/modules/catalog/data";
+import { notFound, redirect } from "next/navigation";
 import { Download } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { accountDate, getProfile } from "@/modules/account/profile";
@@ -32,17 +33,26 @@ const size = 10;
 export default async function Orders({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; view?: string }>;
 }) {
-  await getProfile();
-  const requested = Number((await searchParams).page);
+  const { view, page: pageParam } = await searchParams;
+  if (view !== undefined && !isId(view)) notFound();
+  const login = view ? "/login?view=" + view : "/login?next=orders";
+  await getProfile(login);
+  const requested = view ? 1 : Number(pageParam);
   const page = Number.isInteger(requested) && requested > 0 && requested <= Math.floor(2147483647 / size) + 1
     ? requested : 1;
   let orders: Order[];
   try {
-    orders = await api<Order[]>(`orders?limit=${size + 1}&offset=${(page - 1) * size}`);
+    orders = view ? [await api<Order>("orders/" + view)] : await api<Order[]>(`orders?limit=${size + 1}&offset=${(page - 1) * size}`);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/login?error=session");
+    if (error instanceof ApiError && error.status === 401) redirect(login + "&error=session");
+    if (view && error instanceof ApiError && [403, 404].includes(error.status)) {
+      return <Card className="pad grid gap-4">
+        <p role="alert"><T en="This order is unavailable. Sign in with the account used for the purchase." vi="Không tìm thấy đơn hàng. Hãy đăng nhập bằng tài khoản đã mua tài liệu." /></p>
+        <Link className="text-brand" href="/account/orders"><T en="All orders" vi="Tất cả đơn hàng" /></Link>
+      </Card>;
+    }
     return (
       <Card className="pad">
         <h2><T en="My orders" vi="Đơn hàng" /></h2>
@@ -57,6 +67,9 @@ export default async function Orders({
   return (
     <Card className="pad">
       <h2 className="mb-5"><T en="My orders" vi="Đơn hàng" /></h2>
+      {view && <Link href="/account/orders" className="inline-block text-brand mb-4">
+        <T en="All orders" vi="Tất cả đơn hàng" />
+      </Link>}
       {!orders.length && (
         <StatePanel title={page === 1 ? "No orders yet" : "No more orders"}
           description="Your purchases and downloads appear here."
@@ -81,13 +94,20 @@ export default async function Orders({
             {order.status === "PENDING" && (
               <Button asChild><Link href={"/checkout?order=" + order.id}><T en="Resume payment" vi="Tiếp tục thanh toán" /></Link></Button>
             )}
-            {order.status === "COMPLETED" && !order.refunded && <ResendButton id={order.id} />}
             {order.status === "COMPLETED" && !order.refunded && (
-              <Button asChild>
-                <a href={`/account/orders/${order.id}/download`} download>
-                  <Download size={16} /> <T en="Download" vi="Tải xuống" />
-                </a>
-              </Button>
+              <>
+                <ResendButton id={order.id} />
+                <Button asChild>
+                  <a href={`/account/orders/${order.id}/receipt`} download>
+                    <T en="PDF receipt" vi="Biên nhận PDF" />
+                  </a>
+                </Button>
+                <Button asChild variant="default">
+                  <a href={`/account/orders/${order.id}/download`} download>
+                    <Download size={16} /> <T en="Download" vi="Tải xuống" />
+                  </a>
+                </Button>
+              </>
             )}
           </div>
         </article>

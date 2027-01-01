@@ -35,7 +35,7 @@ export async function checkOrder(id: string) {
   try {
     return await api<Order>("orders/" + id);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/login?error=session");
+    if (error instanceof ApiError && error.status === 401) redirect("/login?order=" + id);
     return null;
   }
 }
@@ -44,11 +44,12 @@ export async function resendOrder(id: string) {
   if (!isId(id)) return "Invalid order.";
   try {
     await api("orders/" + id + "/resend", { method: "POST" });
-    return "Delivery queued for your account email.";
+    return "queued";
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/login?error=session");
-    if (error instanceof ApiError && [409, 429, 503].includes(error.status)) return error.message;
-    return "Unable to queue delivery. Please try again later.";
+    if (error instanceof ApiError && error.status === 401) redirect("/login?view=" + id);
+    if (error instanceof ApiError && error.status === 429) return "limited";
+    if (error instanceof ApiError && error.status === 409) return "unavailable";
+    return "failed";
   }
 }
 

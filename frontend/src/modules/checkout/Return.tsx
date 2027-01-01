@@ -10,9 +10,10 @@ export type ReturnProps = { searchParams: Promise<{ orderCode?: string }> };
 export default async function PaymentReturn({
   searchParams, cancelled = false,
 }: ReturnProps & { cancelled?: boolean }) {
-  await getProfile();
   const { orderCode } = await searchParams;
-  const order = typeof orderCode === "string" && /^\d{1,16}$/.test(orderCode)
+  const valid = typeof orderCode === "string" && /^\d{1,16}$/.test(orderCode);
+  await getProfile(valid ? "/login?" + (cancelled ? "cancel=" : "success=") + orderCode : "/login?next=orders");
+  const order = valid
     ? await api<Order>("orders/payment/" + orderCode).catch(() => null)
     : null;
   if (order) return <Payment key={order.id} initial={order} cancelled={cancelled} />;

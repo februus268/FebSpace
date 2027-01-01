@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Account from "@/modules/account/Account";
-import { getProfile } from "@/modules/account/profile";
+import { readProfile } from "@/modules/account/profile";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 async function Identity() {
-  const profile = await getProfile();
+  const profile = await readProfile();
   if (!profile) return null;
   return (
     <div className="p-3">

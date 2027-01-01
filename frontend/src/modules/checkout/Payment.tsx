@@ -48,6 +48,7 @@ export function Purchase({ productId, label, allowVoucher }: { productId: string
 }
 
 export default function Payment({ initial, cancelled = false }: { initial: Order; cancelled?: boolean }) {
+  const vi = useVietnamese();
   const notify = useToast();
   const [order, update] = useState(initial);
   const [seconds, setSeconds] = useState<number | null>(null);
@@ -62,8 +63,8 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
   const priceChanged = pending && order.currentPrice != null && order.currentPrice !== order.amount;
   const expired = seconds === 0;
   useEffect(() => {
-    if (paid) notify(order.amount ? "Payment confirmed." : "Document ready.");
-  }, [paid, order.amount, notify]);
+    if (paid) notify(order.amount ? (vi ? "Đã xác nhận thanh toán." : "Payment confirmed.") : (vi ? "Tài liệu đã sẵn sàng." : "Document ready."));
+  }, [paid, order.amount, notify, vi]);
   const link = order.payment?.checkoutUrl;
   const qr = order.payment?.qrCode;
 
@@ -165,7 +166,9 @@ export default function Payment({ initial, cancelled = false }: { initial: Order
         </form>
       )}
       {offline && pending && <p role="alert"><T en="Status unavailable. Retrying automatically…" vi="Chưa có trạng thái. Đang thử lại…" /></p>}
-      <Link href="/account/orders" className="text-brand"><T en="My orders" vi="Đơn hàng" /></Link>
+      {paid ? <Link href={"/account/orders?view=" + order.id} className="text-brand">
+        <T en="View order and PDF receipt" vi="Xem đơn hàng và biên nhận PDF" />
+      </Link> : <Link href="/account/orders" className="text-brand"><T en="My orders" vi="Đơn hàng" /></Link>}
     </Card>
   );
 }

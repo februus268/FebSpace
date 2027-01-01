@@ -1,3 +1,4 @@
+import Monitoring from "@/shared/Monitoring";
 import { LanguageProvider } from "@/shared/language";
 import { vietnamese } from "@/lib/language";
 import { ToastProvider } from "@/shared/ui/toast";
@@ -23,6 +24,7 @@ export default async function RootLayout({
     <html lang={lang}>
       <body>
         <LanguageProvider value={lang}>
+          <Monitoring />
           <Suspense fallback={null}><NavigationProgress /></Suspense>
           <ToastProvider signedIn={signedIn}>
             <MotionProvider>

@@ -3,10 +3,10 @@
     { "title": "Terms of Service", "intro": "Sign in to order, track and download documents.",
       "parts": [
         ["Payment", "Prices are in Vietnamese đồng (VND). Apply an eligible voucher before creating your VietQR payment with PayOS. Check the amount shown before transferring."],
-        ["Delivery", "After confirmation, download your document from My library or My orders. We also send the document and PDF receipt to your registered email."],
+        ["Delivery", "After confirmation, download your document from My library or My orders. We email a link to your order. Sign in to download the document and PDF receipt."],
         ["Order support", "If your transfer is still pending, check My orders before paying again. Include your order code when contacting support."]
       ] },
-    { "title": "Digital refund policy", "intro": "Once your file and PDF receipt have been emailed, the purchase is final unless the file is corrupted.",
+    { "title": "Digital refund policy", "intro": "Once the order link has been emailed, the purchase is final unless the file is corrupted.",
       "parts": [["Damaged file", "Send your order code and a description of the problem through the About page so we can check the file and assist with a replacement or refund."]] },
     { "title": "Personal license", "intro": "One purchase covers one person.",
       "parts": [["Permitted use", "Read, print and use your copy for personal study. Download updates to the same document at no extra cost."],
@@ -19,9 +19,9 @@
   "vi": [
     { "title": "Điều khoản sử dụng", "intro": "Đăng nhập để đặt mua, theo dõi đơn hàng và tải tài liệu.",
       "parts": [["Thanh toán", "Giá tính bằng đồng Việt Nam (VND). Áp dụng mã giảm giá hợp lệ trước khi tạo mã VietQR qua PayOS. Kiểm tra số tiền trước khi chuyển khoản."],
-      ["Nhận tài liệu", "Sau khi đơn được xác nhận, bạn có thể tải tài liệu trong Thư viện hoặc Đơn hàng của tôi. FebSpace cũng gửi tài liệu và biên nhận PDF đến email đã đăng ký."],
+      ["Nhận tài liệu", "Sau khi đơn được xác nhận, bạn có thể tải tài liệu trong Thư viện hoặc Đơn hàng của tôi. FebSpace gửi liên kết đến đơn hàng qua email. Đăng nhập để tải tài liệu và biên nhận PDF."],
       ["Hỗ trợ đơn hàng", "Nếu đã chuyển tiền nhưng đơn vẫn chờ xác nhận, hãy kiểm tra đơn hàng trước khi thanh toán lại. Cung cấp mã đơn khi liên hệ hỗ trợ."]] },
-    { "title": "Chính sách hoàn tiền", "intro": "Sau khi tài liệu và biên nhận PDF được gửi qua email, FebSpace chỉ xem xét hoàn tiền nếu tệp bị hỏng.",
+    { "title": "Chính sách hoàn tiền", "intro": "Sau khi liên kết đơn hàng được gửi qua email, FebSpace chỉ xem xét hoàn tiền nếu tệp bị hỏng.",
       "parts": [["Tệp bị hỏng", "Gửi mã đơn và mô tả lỗi qua trang Giới thiệu để FebSpace kiểm tra và hỗ trợ thay tệp hoặc hoàn tiền."]] },
     { "title": "Giấy phép cá nhân", "intro": "Mỗi lượt mua dành cho một người sử dụng.",
       "parts": [["Phạm vi sử dụng", "Bạn có thể đọc, in và sử dụng tài liệu để tự học. Các bản cập nhật của cùng tài liệu được tải miễn phí."],

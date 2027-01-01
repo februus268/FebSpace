@@ -15,7 +15,7 @@ import {
   ArrowUpRight,
   ArrowLeft,
   Search,
-  Inbox,
+  ShoppingCart,
   UserRound,
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -121,9 +121,9 @@ export default function Header({ signedIn }: { signedIn: boolean }) {
             <kbd className="hidden lg:block rounded-md border bg-soft px-2 py-1 font-sans text-xs text-subtle">{shortcut}</kbd>
           </Button>
           <Button asChild className="size-11 !p-0">
-            <Link href="/account/orders" aria-label="My orders" title="My orders"
+            <Link href="/account/orders" aria-label={vi ? "Giỏ hàng và đơn hàng" : "Cart and orders"} title={vi ? "Giỏ hàng và đơn hàng" : "Cart and orders"}
               aria-current={path === "/account/orders" ? "page" : undefined}>
-              <Inbox size={18} />
+              <ShoppingCart size={20} />
             </Link>
           </Button>
           {!auth && (

@@ -35,7 +35,7 @@ function Timeline({ order }: { order: Tracking }) {
     order.amount === 0
       ? { label: "Order completed", at: order.completedAt }
       : { label: "Payment received", at: order.paidAt },
-    { label: "Files emailed", at: order.deliveredAt },
+    { label: "Order link emailed", at: order.deliveredAt },
   ];
   return (
     <div className="grid md:grid-cols-[1fr_2fr] gap-6 border-t mt-6 pt-6">
