@@ -13,17 +13,18 @@ function serve(response, variant, result, head) {
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", variant === "preview" ? "private, no-store" : "private, max-age=0, must-revalidate");
   headers.set("X-Media-Cache", result);
-  return new Response(head ? null : response.body, { headers });
+  return new Response(head ? null : response.body, { status: response.status, headers });
 }
 
 async function lookup(id, variant, env) {
   const response = await fetch("https://api.nvcongquyen.tech/api/v1/products?ids=" + id + "&limit=1", {
     headers: { "X-FebSpace-Key": env.FEBSPACE_SERVICE_KEY, Accept: "application/json" },
     signal: AbortSignal.timeout(12000),
-    redirect: "error",
-    cache: "no-store",
+    // Never follow a redirect carrying the service key. Reject 3xx below.
+    redirect: "manual",
+    cf: { cacheTtl: 0 },
   });
-  if (!response.ok) throw new Error("Catalog unavailable");
+  if (!response.ok) throw new Error("catalog-" + response.status);
   const { data, status } = await response.json();
   if (status !== 200 || !Array.isArray(data)) throw new Error("Invalid catalog response");
   const product = data[0];
@@ -54,11 +55,14 @@ export default {
     const cache = caches.default;
     const hit = await cache.match(key).catch(() => null);
     if (hit) return serve(hit, variant, "HIT", head);
+    let stage = "catalog";
     try {
       const name = await lookup(id, variant, env);
       if (!name) return fail(404);
+      stage = "storage";
       const object = await env.MEDIA.get(name);
       if (!object) return fail(404);
+      stage = "response";
       const response = new Response(object.body, { headers: {
         "Content-Type": types[name.split(".").pop()],
         "Content-Disposition": "inline",
@@ -69,8 +73,18 @@ export default {
       } });
       ctx.waitUntil(cache.put(key, response.clone()).catch(() => console.warn("Media cache write failed")));
       return serve(response, variant, "MISS", head);
-    } catch {
-      return fail(502);
+    } catch (error) {
+      // Route subrequests to this hostname go to the original Vercel handler.
+      // Only transient failures fall back. Explicit denials and misses stay closed.
+      const reason = /^catalog-\d{3}$/.test(error?.message) ? error.message : stage;
+      console.warn("Media fallback", reason, error?.name);
+      try {
+        const origin = await fetch(request);
+        if (!origin.ok) return fail(origin.status);
+        return serve(origin, variant, "BYPASS", head);
+      } catch {
+        return fail(502);
+      }
     }
   },
 };

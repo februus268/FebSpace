@@ -12,7 +12,7 @@ Manage the `nvcongquyen.tech` zone in [Cloudflare](https://dash.cloudflare.com/)
 | --- | --- | --- |
 | [febspace.nvcongquyen.tech](https://febspace.nvcongquyen.tech) | Next.js storefront | Vercel project → Domains. Use the record Vercel gives this subdomain. |
 | `api.nvcongquyen.tech` | Spring Boot API | Render service → Custom Domains. Point the Cloudflare `api` CNAME at the Render hostname. |
-| Storefront `/media/{productId}/{variant}` | Published covers and previews | Next.js forwards requests to Spring with the service key. Spring checks publication and reads from R2 using the S3 API. |
+| Storefront `/media/{productId}/{variant}` | Published covers and previews | The [media Worker](../../workers/media/README.md) checks publication with Spring on cache misses and reads R2 directly. Next.js and Spring provide the fallback. |
 
 **Media rollout.** Deploy Spring first, then Next.js. Verify an existing cover and preview on the storefront. In Cloudflare R2 → `febspace-public` → Settings, disable all Custom Domains and the Public Development URL. Check that old direct URLs no longer return objects, then retest the storefront. Keep the existing `R2_PUBLIC_BASE_URL` on Render for matching legacy database references even after disabling public access. The editor uses a separate admin-only route for draft covers.
 

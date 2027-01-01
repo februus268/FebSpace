@@ -13,6 +13,7 @@ function setup(t, data = [product]) {
     async put(key, response) { cache.set(key.url, response); },
   } };
   const catalog = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.redirect, "manual");
     assert.equal(new URL(url).searchParams.get("ids"), id);
     assert.equal(options.headers["X-FebSpace-Key"], "test");
     assert.equal(options.headers.Cookie, undefined);
@@ -58,10 +59,18 @@ test("unpublished, mismatched or private objects never enter the cache", async t
 });
 
 test("missing objects and service errors stay uncached", async t => {
-  const { request, get, cache } = setup(t);
+  const { request, get, cache, catalog } = setup(t);
   get.mock.mockImplementationOnce(async () => null);
   assert.equal((await request("preview")).status, 404);
   get.mock.mockImplementationOnce(async () => { throw Error("unavailable"); });
-  assert.equal((await request("preview")).status, 502);
+  catalog.mock.mockImplementation(async url => {
+    if (typeof url === "string") return Response.json({ status: 200, data: [product] });
+    assert.equal(new URL(url.url).hostname, "febspace.nvcongquyen.tech");
+    assert.equal(url.headers.has("X-FebSpace-Key"), false);
+    return new Response("origin");
+  });
+  const fallback = await request("preview");
+  assert.equal(fallback.headers.get("X-Media-Cache"), "BYPASS");
+  assert.equal(await fallback.text(), "origin");
   assert.equal(cache.size, 0);
 });

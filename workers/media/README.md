@@ -1,8 +1,10 @@
 # FebSpace catalog media
 
-The default production path is the Vercel CDN, Next.js, Spring and R2. Vercel can share successful published media for up to 60 seconds. The storefront adds a product revision to media URLs so an edit uses a fresh entry. An old URL may work until its entry expires.
+Production uses the Cloudflare Worker `febspace-media-production` for catalog media. Both the Worker and the fallback Vercel CDN can cache successful published media for up to 60 seconds. The storefront adds a product revision to media URLs so an edit uses a fresh entry. An old URL may work until its entry expires.
 
-This optional Worker replaces that path for `/media/*` only when the storefront hostname is [proxied by Cloudflare](https://developers.cloudflare.com/workers/configuration/routing/routes/). It uses the [Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/) at the receiving location. On a miss it checks the published catalog by product ID with Spring, then streams bytes from the [R2 binding](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/). It never binds the paid documents bucket. Draft cover requests pass through to the authenticated Next.js handler.
+The Worker handles `/media/*` only when the storefront hostname is [proxied by Cloudflare](https://developers.cloudflare.com/workers/configuration/routing/routes/). It uses the [Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/) at the receiving location. On a miss it checks the published catalog by product ID with Spring, then streams bytes from the [R2 binding](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/). It never binds the paid documents bucket. Draft cover requests pass through to the authenticated Next.js handler.
+
+A response with `X-Media-Cache: BYPASS` used the Vercel origin after a Worker error. Check the Worker logs for the stage and confirm the service secret matches Spring. For the pinned compatibility date, use [manual redirect handling](https://developers.cloudflare.com/workers/runtime-apis/request/) to reject redirects without forwarding credentials. Missing catalog entries and missing objects return 404.
 
 ## Verify locally
 
