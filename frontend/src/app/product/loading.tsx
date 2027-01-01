@@ -8,11 +8,6 @@ export default function Loading() {
       <div className="document-layout">
         <div>
           <Skeleton className="document-stage h-auto" />
-          <div className="flex items-center gap-2 mt-3">
-            <Skeleton className="document-thumb" />
-            <Skeleton className="document-thumb" />
-            <Skeleton className="ml-auto h-11 w-32" />
-          </div>
         </div>
         <div>
           <Skeleton className="w-24 h-5" />

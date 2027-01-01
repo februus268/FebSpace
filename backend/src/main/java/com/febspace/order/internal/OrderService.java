@@ -118,7 +118,7 @@ public class OrderService {
         if (order.isPresent() && order.get().amount() > 0) {
             paymentService.preparePayment(order.get().id());
         }
-        return order.map(OrdersQueries.CreateOrderRow::id);
+        return order.map(row -> row.id());
     }
 
     @Transactional(readOnly = true)

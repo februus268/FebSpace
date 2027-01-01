@@ -9,10 +9,14 @@ export async function addCoverVariants(body: FormData, file: File) {
     throw new Error("Invalid cover");
   }
 
-  // Generate one at a time to limit peak memory on the upload worker.
-  for (const [name, width] of [["thumbnail", 240], ["medium", 720], ["large", 1600]] as const) {
+  // Standardize covers to the same portrait ratio while keeping upload memory bounded.
+  for (const [name, width, height] of [
+    ["thumbnail", 240, 360],
+    ["medium", 480, 720],
+    ["large", 800, 1200],
+  ] as const) {
     const bytes = await image.clone().rotate()
-      .resize({ width, height: width, fit: "inside", withoutEnlargement: true })
+      .resize({ width, height, fit: "cover", position: "attention" })
       .webp({ quality: 84 })
       .toBuffer();
     body.set(name, new Blob([new Uint8Array(bytes)], { type: "image/webp" }), name + ".webp");

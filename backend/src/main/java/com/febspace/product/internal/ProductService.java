@@ -76,7 +76,7 @@ public class ProductService {
         if (size < 1 || size > 100 || start < 0) {
             throw new IllegalArgumentException("Limit must be between 1 and 100 and offset must be non-negative.");
         }
-        String productIds = String.join(",", ids.stream().map(UUID::toString).toList());
+        String productIds = String.join(",", ids.stream().map(id -> id.toString()).toList());
         return productsQueries.listPublishedProducts(productIds, sort, category, query.trim(), price, size, start);
     }
 
