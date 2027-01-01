@@ -69,6 +69,7 @@ class ProductControllerTest {
     void directRequestsCannotAccessBackendEvenWithUserCredentials() throws Exception {
         String token = bearerToken("ADMIN");
         for (String path : new String[]{"/", PRODUCTS, "/api/v1/users/me", ADMIN_PRODUCTS,
+                PRODUCTS + "/" + UUID.randomUUID() + "/media/preview", "/api/v1/admin/media/cover",
                 "/swagger-ui/index.html", "/v3/api-docs", "/api/v1/payments/webhook"}) {
             mvc.perform(MockMvcRequestBuilders.get(path).header(HttpHeaders.AUTHORIZATION, token)
                             .header("Origin", "https://febspace.nvcongquyen.tech"))

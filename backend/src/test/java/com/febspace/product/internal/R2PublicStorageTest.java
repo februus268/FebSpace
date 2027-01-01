@@ -20,6 +20,11 @@ class R2PublicStorageTest {
         server.createContext("/", exchange -> {
             try (exchange) {
                 path.set(exchange.getRequestURI().getPath());
+                if ("GET".equals(exchange.getRequestMethod())) {
+                    exchange.sendResponseHeaders(200, 2);
+                    exchange.getResponseBody().write(new byte[]{4, 5});
+                    return;
+                }
                 uploads.put(path.get(), exchange.getRequestHeaders().getFirst("Cache-Control"));
                 body.set(exchange.getRequestBody().readAllBytes());
                 exchange.sendResponseHeaders("PUT".equals(exchange.getRequestMethod()) ? 200 : 405, -1);
@@ -52,6 +57,24 @@ class R2PublicStorageTest {
             for (String name : java.util.List.of("original.png", "thumbnail.webp", "medium.webp", "large.webp")) {
                 assertEquals("public, max-age=604800, s-maxage=2592000, immutable", uploads.get(folder + name));
             }
+            try (var stream = storage.open(cover, "thumbnail").stream()) {
+                assertArrayEquals(webp.getBytes(), stream.readAllBytes());
+                assertEquals(folder + "thumbnail.webp", path.get());
+            }
+            String pdf = "/previews/" + java.util.UUID.randomUUID() + ".pdf";
+            var preview = storage.open(pdf, "preview");
+            try (var stream = preview.stream()) {
+                assertEquals("application/pdf", preview.contentType());
+                assertEquals("/test-bucket" + pdf, path.get());
+                stream.readAllBytes();
+            }
+            for (var invalid : java.util.List.of(cover, "/documents/file.pdf", pdf + "/../file.pdf",
+                    "https://outside.example" + pdf, pdf + "?token=1")) {
+                assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                        () -> storage.open(invalid, "preview"));
+            }
+            assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                    () -> storage.open(cover, "original"));
         } finally {
             server.stop(0);
         }
