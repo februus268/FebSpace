@@ -30,7 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
-@SpringBootTest(properties = "febspace.order.cleanup.enabled=false")
+@SpringBootTest(properties = {"febspace.order.cleanup.enabled=false", "spring.mail.host=localhost",
+        "spring.mail.username=test@example.test", "febspace.resend.api-key="})
 @AutoConfigureMockMvc
 @Transactional
 class OrderControllerTest {
@@ -208,6 +209,34 @@ class OrderControllerTest {
         jdbc.update("UPDATE users SET status='LOCKED' WHERE email='owner@example.org'");
         mvc.perform(get("/api/v1/admin/orders").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void operationsAreAdminOnlyAndAudited(@Autowired com.febspace.common.operations.Operations operations,
+            @Autowired com.febspace.payment.internal.PaymentService payments) throws Exception {
+        String base = "/api/v1/admin/operations/";
+        String admin = login("ops@example.org", "ADMIN");
+        mvc.perform(get(base + "failed").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/telemetry").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"page\":\"product\",\"metric\":\"LCP\",\"value\":1200}")).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/telemetry").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"page\":\"private-url\",\"metric\":\"LCP\",\"value\":1}")).andExpect(status().isBadRequest());
+        mvc.perform(get(base+"browser").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.data[0].mean").value(1200));
+        UUID order = UUID.fromString(createOrder());
+        long code = jdbc.queryForObject("SELECT payos_order_code FROM payments WHERE order_id=?",Long.class,order);
+        operations.alert(code, "Signed webhook");
+        operations.alert(code, "Signed webhook");
+        UUID alert = jdbc.queryForObject("SELECT id FROM payment_alerts WHERE provider_code=?", UUID.class, code);
+        mvc.perform(post(base+"acknowledge/"+alert).header(HttpHeaders.AUTHORIZATION,admin)).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT status FROM orders WHERE id=?",String.class,order)).isEqualTo("PENDING");
+        payments.confirmPayment(code,59000,"ops-test","{}");
+        UUID job = jdbc.queryForObject("UPDATE delivery_jobs SET state='FAILED' WHERE order_id=? RETURNING job_id",UUID.class,order);
+        mvc.perform(get(base+"failed").header(HttpHeaders.AUTHORIZATION,admin)).andExpect(jsonPath("$.data[0].id").value(job.toString()));
+        mvc.perform(post(base+"retry/"+job).header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isForbidden());
+        mvc.perform(post(base+"retry/"+job).header(HttpHeaders.AUTHORIZATION,admin)).andExpect(status().isOk());
+        mvc.perform(post(base+"retry/"+job).header(HttpHeaders.AUTHORIZATION,admin)).andExpect(status().isConflict());
+        mvc.perform(get(base+"audit").header(HttpHeaders.AUTHORIZATION,admin)).andExpect(jsonPath("$.data[0].target").value(job.toString()));
     }
 
     @Test

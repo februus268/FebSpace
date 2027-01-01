@@ -20,6 +20,7 @@ public class PaymentWebhookController {
 
     private final PayOSGateway gateway;
     private final PaymentService payments;
+    private final com.febspace.common.operations.Operations operations;
 
     @PostMapping(value = "/api/v1/payments/webhook", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResponse<Void> webhook(@RequestBody String rawPayload) {
@@ -31,8 +32,12 @@ public class PaymentWebhookController {
         }
         try {
             payments.acceptWebhook(event, rawPayload);
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode() == HttpStatus.CONFLICT) operations.alert(event.orderCode(), "Signed webhook");
+            throw ex;
         } catch (SQLException ex) {
             if ("23505".equals(ex.getSQLState())) {
+                operations.alert(event.orderCode(), "Duplicate reference");
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment requires reconciliation.");
             }
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Payment processing is unavailable.");

@@ -29,6 +29,17 @@ public class Operations {
         }
     }
 
+    public void alert(long code, String reason) {
+        int created = db.update("""
+                INSERT INTO payment_alerts(provider_code,reason) VALUES(?,?)
+                ON CONFLICT DO NOTHING
+                """, code, reason);
+        if (created > 0) {
+            log.error("PayOS reconciliation required for order {}", code);
+            record("Payment needs review");
+        }
+    }
+
     public record Snapshot(boolean mailConfigured, long waiting, long failed, long review,
             List<Map<String,Object>> events) {}
 
@@ -36,10 +47,7 @@ public class Operations {
         return new Snapshot(mailConfigured,
                 db.queryForObject("SELECT count(*) FROM delivery_jobs WHERE state IN ('WAITING','SENDING')", Long.class),
                 db.queryForObject("SELECT count(*) FROM delivery_jobs WHERE state='FAILED'", Long.class),
-                db.queryForObject("""
-                    SELECT count(*) FROM payment_checks c JOIN payments p ON p.id=c.payment_id
-                    WHERE c.needs_review AND p.status <> 'SUCCEEDED'
-                    """, Long.class),
+                db.queryForObject("SELECT count(*) FROM payment_alerts WHERE acknowledged_at IS NULL", Long.class),
                 db.queryForList("""
                     SELECT event, sum(occurrences) AS total FROM operations_metrics
                     WHERE hour >= date_trunc('hour',now()) - interval '23 hours'

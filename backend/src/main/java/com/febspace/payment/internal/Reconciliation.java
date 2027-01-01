@@ -25,6 +25,9 @@ public class Reconciliation {
             if (paid != null) {
                 payments.acceptWebhook(paid, "{\"source\":\"payos-lookup\"}");
             }
+        } catch (SQLException error) {
+            if ("23505".equals(error.getSQLState())) operations.alert(code, "Duplicate reference");
+            throw error;
         } catch (ResponseStatusException error) {
             if (error.getStatusCode() == HttpStatus.CONFLICT) {
                 db.update("""
@@ -32,7 +35,7 @@ public class Reconciliation {
                     SELECT id,now(),true FROM payments WHERE payos_order_code=?
                     ON CONFLICT(payment_id) DO UPDATE SET needs_review=true
                     """, code);
-                operations.record("Payment needs review");
+                operations.alert(code, "PayOS lookup");
             }
             throw error;
         }
