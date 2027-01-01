@@ -3,6 +3,8 @@ package com.febspace.order.api;
 import com.febspace.common.response.ApiResponse;
 import com.febspace.order.internal.OrderService;
 import com.febspace.order.internal.DeliveryQueue;
+import com.febspace.order.internal.DeliveryData;
+import com.febspace.order.internal.ReceiptPdfGenerator;
 import com.febspace.common.operations.RequestLimits;
 import com.febspace.payment.internal.Reconciliation;
 import com.febspace.order.internal.OrderService.OrderDetails;
@@ -44,6 +46,8 @@ public class OrderController {
 
     private final OrderService orderService;
     private final DeliveryQueue deliveryQueue;
+    private final DeliveryData deliveryData;
+    private final ReceiptPdfGenerator receipts;
     private final RequestLimits limits;
     private final Reconciliation reconciliation;
     private final PaymentService paymentService;
@@ -130,6 +134,25 @@ public class OrderController {
             reconciliation.check(order.payment().payosOrderCode(), order.amount());
         }
         return ApiResponse.ok("Order status.", orderService.getOrder(owner, id));
+    }
+
+    @GetMapping("/{id}/receipt")
+    public ResponseEntity<byte[]> receipt(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id)
+            throws SQLException {
+        UUID owner = UUID.fromString(jwt.getSubject());
+        limits.check("receipt", jwt.getSubject(), 30, 60);
+        var data = deliveryData.load(id)
+                .filter(d -> owner.equals(d.order().userId()) && "CUSTOMER".equals(d.user().role()))
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Receipt unavailable."));
+        var order = data.order();
+        byte[] pdf = receipts.generate(order.orderCode(), data.user().fullName(), data.user().email(),
+                data.product().title(), order.amount(), order.completedAt());
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("Receipt-" + order.orderCode() + ".pdf").build().toString())
+                .body(pdf);
     }
 
     @GetMapping("/{id}/download")

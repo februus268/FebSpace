@@ -357,6 +357,26 @@ class OrderControllerTest {
     }
 
     @Test
+    void receiptRequiresAnUnrefundedPurchaseByTheCaller(
+            @Autowired com.febspace.payment.internal.PaymentService payments) throws Exception {
+        UUID id = UUID.fromString(createOrder());
+        String path = ORDERS + "/" + id + "/receipt";
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isNotFound());
+        long code = jdbc.queryForObject("SELECT payos_order_code FROM payments WHERE order_id=?", Long.class, id);
+        payments.confirmPayment(code, 59000, "receipt-ref", "{}");
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        String other = login(UUID.randomUUID() + "@example.org", "CUSTOMER");
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, other)).andExpect(status().isNotFound());
+        var pdf = mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, no-store"))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(pdf).startsWith("%PDF".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        jdbc.update("INSERT INTO ledger_transactions(order_id,entry_type,description) VALUES (?,'REFUND','Test')", id);
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void onlyOwnersCanReviewAndRefundsRemoveRatings(@Autowired com.febspace.payment.internal.PaymentService payments)
             throws Exception {
         String path="/api/v1/me/reviews/"+productId;

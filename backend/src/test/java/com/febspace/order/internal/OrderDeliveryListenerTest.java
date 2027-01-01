@@ -11,7 +11,7 @@ import com.febspace.order.OrderCompletedEvent;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import com.febspace.product.internal.PrivateFileStorage;
-import jakarta.mail.Multipart;
+import static org.mockito.Mockito.verifyNoInteractions;
 import org.mockito.ArgumentCaptor;
 import java.util.Properties;
 import java.util.UUID;
@@ -27,14 +27,13 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@SpringBootTest(properties = {"febspace.order.cleanup.enabled=false","spring.mail.host=localhost","spring.mail.username=test@example.test","febspace.resend.api-key="})
+@SpringBootTest(properties = {"febspace.order.cleanup.enabled=false","spring.mail.host=localhost","spring.mail.username=test@example.test","febspace.resend.api-key=", "febspace.security.oauth2-redirect-uri=https://store.example.test/auth/callback"})
 class OrderDeliveryListenerTest {
 
     private static final String SCHEMA = "delivery_test_" + UUID.randomUUID().toString().replace("-", "");
     private final Faker faker = new Faker();
 
     private static final String KEY = "documents/example/guide.pdf";
-    private static final byte[] CONTENT = {1, 2, 3, 4};
 
     @MockitoBean
     private PrivateFileStorage privateFileStorage;
@@ -67,8 +66,6 @@ class OrderDeliveryListenerTest {
         when(mailSender.createMimeMessage()).thenAnswer(inv -> new MimeMessage(Session.getInstance(new Properties())));
         doNothing().when(mailSender).send(any(MimeMessage.class));
 
-        when(privateFileStorage.loadAsBytes(KEY)).thenReturn(CONTENT);
-
         UUID userId = jdbc.queryForObject("""
                 INSERT INTO users (email, password_hash, full_name)
                 VALUES (?, 'unused', ?) RETURNING id
@@ -94,12 +91,13 @@ class OrderDeliveryListenerTest {
 
         var sent = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(sent.capture());
-        verify(privateFileStorage).loadAsBytes(KEY);
-        var parts = (Multipart) sent.getValue().getContent();
-        assertThat(parts.getCount()).isEqualTo(3);
-        assertThat(parts.getBodyPart(1).getFileName()).startsWith("Receipt-");
-        assertThat(parts.getBodyPart(2).getFileName()).isEqualTo("guide.pdf");
-        assertThat(parts.getBodyPart(2).getInputStream().readAllBytes()).isEqualTo(CONTENT);
+        verifyNoInteractions(privateFileStorage);
+        sent.getValue().saveChanges(); // The mock sender does not finalize MIME headers.
+        assertThat(sent.getValue().isMimeType("text/html")).isTrue();
+        assertThat(sent.getValue().getContent().toString())
+                .contains("alt=\"FebSpace\"", "/brand/febspace-email-logo.png")
+                .contains("href=\"https://store.example.test/account/orders?view=" + orderId + "\"")
+                .doesNotContain(KEY, "/download", "attachment");
         assertThat(jdbc.queryForObject("SELECT delivered_at FROM orders WHERE id = ?", Object.class, orderId))
                 .isNotNull();
 
@@ -109,19 +107,21 @@ class OrderDeliveryListenerTest {
     }
 
     @Test
-    void onOrderCompleted_missingDocument_abortsDelivery() throws Exception {
-        when(privateFileStorage.loadAsBytes(KEY)).thenThrow(new java.io.IOException("Missing document"));
+    void onOrderCompleted_mailFailure_doesNotMarkDelivered() throws Exception {
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("Offline"))
+                .when(mailSender).send(any(MimeMessage.class));
 
         listener.onOrderCompleted(new OrderCompletedEvent(orderId));
 
-        verify(mailSender, times(0)).send(any(MimeMessage.class));
+        verify(mailSender, times(1)).send(any(MimeMessage.class));
         assertThat(jdbc.queryForObject("SELECT delivered_at FROM orders WHERE id = ?", Object.class, orderId))
                 .isNull();
     }
 
     @Test
     void retriesStopAfterFourAttemptsAndOnlyOwnerCanRequeue(@Autowired DeliveryQueue queue) throws Exception {
-        when(privateFileStorage.loadAsBytes(KEY)).thenThrow(new java.io.IOException("Missing file"));
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("Offline"))
+                .when(mailSender).send(any(MimeMessage.class));
         for (int i=1; i<=4; i++) {
             jdbc.update("UPDATE delivery_jobs SET next_attempt=now() WHERE order_id=?",orderId);
             listener.onOrderCompleted(new OrderCompletedEvent(orderId));
@@ -135,4 +135,5 @@ class OrderDeliveryListenerTest {
         queue.resend(owner,orderId);
         assertThat(queue.claim(orderId).attempt()).isOne();
     }
+
 }

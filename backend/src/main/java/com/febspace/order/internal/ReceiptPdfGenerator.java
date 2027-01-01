@@ -4,12 +4,14 @@ import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
+import com.lowagie.text.Image;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.text.NumberFormat;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -34,6 +36,15 @@ public class ReceiptPdfGenerator {
             Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 11, Color.GRAY);
             Font boldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.BLACK);
             Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 11, Color.DARK_GRAY);
+
+            try (InputStream logo = ReceiptPdfGenerator.class.getResourceAsStream("/brand/febspace-email-logo.png")) {
+                if (logo == null) throw new IllegalStateException("FebSpace logo is missing.");
+                Image logoImage = Image.getInstance(logo.readAllBytes());
+                logoImage.scaleToFit(126, 30);
+                logoImage.setAlignment(Element.ALIGN_CENTER);
+                logoImage.setSpacingAfter(12);
+                document.add(logoImage);
+            }
 
             // Tiêu đề hóa đơn
             Paragraph header = new Paragraph("FEBSPACE - ELECTRONIC RECEIPT", titleFont);

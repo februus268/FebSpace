@@ -3,6 +3,7 @@ package com.febspace.order.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.PdfName;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
@@ -33,6 +34,8 @@ class ReceiptPdfGeneratorTest {
 
         try (PdfReader reader = new PdfReader(pdfBytes)) {
             assertThat(reader.getNumberOfPages()).isOne();
+            var resources = reader.getPageN(1).getAsDict(PdfName.RESOURCES);
+            assertThat(resources.getAsDict(PdfName.XOBJECT).size()).isPositive();
             String text = new PdfTextExtractor(reader).getTextFromPage(1);
             assertThat(text).contains(orderCode, customerName, customerEmail, productTitle);
         }
