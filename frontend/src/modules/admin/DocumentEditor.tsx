@@ -205,7 +205,7 @@ export default function DocumentEditor({ document }: { document?: Document }) {
       <aside className="min-w-0">
         <h3>Shop preview</h3>
         <div className="bg-soft rounded-xl aspect-[4/3] my-4 overflow-hidden">
-          {/^https?:\/\//.test(cover) && <img className="w-full h-full object-contain" src={cover} referrerPolicy="no-referrer" alt="" />}
+          {cover.startsWith("/covers/") && <img className="w-full h-full object-contain" src={"/media/draft?path=" + encodeURIComponent(cover)} referrerPolicy="no-referrer" alt="" />}
         </div>
         <p className="break-words">{title}</p>
         <strong>{money(Number(price))}</strong>

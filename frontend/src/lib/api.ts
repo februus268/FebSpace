@@ -84,3 +84,23 @@ export async function api<T>(path: string, options?: ApiOptions): Promise<T> {
 export function downloadOrder(id: string) {
   return request(`orders/${id}/download`, { signal: AbortSignal.timeout(120000) }, "application/octet-stream");
 }
+
+// Only relay bytes from the service. Do not forward origin URLs, cookies or upstream errors.
+export async function mediaResponse(path: string, admin = false) {
+  const upstream = await request(path, { auth: admin, signal: AbortSignal.timeout(60000) }, "*/*")
+    .catch(() => null);
+  const type = upstream?.headers.get("content-type")?.split(";")[0];
+  if (upstream?.status !== 200 || !type || !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(type)) {
+    await upstream?.body?.cancel();
+    return new Response(null, { status: upstream && upstream.status < 500 ? 404 : 502,
+      headers: { "Cache-Control": "no-store" } });
+  }
+  return new Response(upstream.body, { headers: {
+    "Content-Type": type,
+    "Content-Disposition": "inline",
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Cache-Control": admin || path.endsWith("/preview") ? "private, no-store" : "private, max-age=60",
+  } });
+}

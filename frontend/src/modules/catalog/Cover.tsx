@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { FileText } from "lucide-react";
-import { categories, coverUrl, mediaUrl, type Product } from "./data";
+import { categories, type Product } from "./data";
 
 export function Cover({ item, size = "medium" }: {
   item: Product;
@@ -11,8 +11,8 @@ export function Cover({ item, size = "medium" }: {
 }) {
   const [loaded, setLoaded] = useState<string>();
   const [broken, setBroken] = useState<string>();
-  const original = mediaUrl(item.coverImageUrl);
-  const candidate = original && coverUrl(original, size);
+  const original = item.coverImageUrl;
+  const candidate = original && original.replace(/\/large$/, "/" + size);
   const url = broken === original ? null : candidate === broken ? original : candidate;
   if (url && broken !== url)
     return (

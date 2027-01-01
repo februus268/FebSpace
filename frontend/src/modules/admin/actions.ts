@@ -1,6 +1,7 @@
 "use server";
 
 import { api, ApiError } from "@/lib/api";
+import { editorPath } from "./media";
 import { addCoverVariants } from "./cover-variants";
 import { CATALOG_TAG } from "../catalog/products";
 import { revalidatePath, updateTag } from "next/cache";
@@ -37,7 +38,8 @@ export async function uploadPublicMedia(
       `admin/media/upload?folder=${folder}`,
       { method: "POST", body, signal: AbortSignal.timeout(120000) },
     );
-    return { url: result.url };
+    const url = editorPath(result.url);
+    return url ? { url } : { error: "Invalid media path." };
   } catch (error) {
     if (error instanceof ApiError && [401, 403].includes(error.status))
       redirect("/login?error=session&next=admin");

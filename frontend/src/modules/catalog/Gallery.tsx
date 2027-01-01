@@ -4,12 +4,11 @@ import { NumberTicker } from "@/shared/magicui/number-ticker";
 import { Card as Panel } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
-import { type Product, categories, mediaUrl, money } from "./data";
+import { ProductPreview } from "./ProductPreview";
+import { type Product, categories, money } from "./data";
 import { Cover } from "./Cover";
 
 export default function Gallery({ item, owned, pending }: { item: Product; owned?: string; pending: boolean }) {
-  const preview = mediaUrl(item.previewUrl);
   const updated = new Date(item.updatedAt).toLocaleDateString("en-GB", {
     dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh",
   });
@@ -20,13 +19,7 @@ export default function Gallery({ item, owned, pending }: { item: Product; owned
           <div className="bg-soft rounded-xl aspect-[4/3] overflow-hidden">
             <Cover item={item} size="large" />
           </div>
-          {preview && (
-            <Button asChild className="w-full mt-2">
-              <a href={preview} target="_blank" rel="noopener noreferrer">
-                Open preview <ExternalLink size={16} />
-              </a>
-            </Button>
-          )}
+          {item.previewUrl && <ProductPreview src={item.previewUrl} title={item.title} />}
         </section>
       </Panel>
       <Panel asChild>

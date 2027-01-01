@@ -6,15 +6,25 @@ export const CATALOG_TAG = "published-products";
 const options = { revalidate: 60, tags: [CATALOG_TAG] };
 const source = process.env.FEBSPACE_API_URL || "local";
 
-function fetchList(query: string) {
-  return api<Product[]>("products?" + query, { auth: false });
+// Strip storage references before caching or serializing any client component props.
+function storefrontProduct(item: Product): Product {
+  const base = "/media/" + item.id;
+  return {
+    ...item,
+    coverImageUrl: item.coverImageUrl ? base + "/large" : null,
+    previewUrl: item.previewUrl ? base + "/preview" : null,
+  };
+}
+
+async function fetchList(query: string) {
+  return (await api<Product[]>("products?" + query, { auth: false })).map(storefrontProduct);
 }
 
 // Cache validated public data only. Never include JWTs, searches or checkout lookups.
-const cachedList = unstable_cache(fetchList, [source, "catalog-list"], options);
+const cachedList = unstable_cache(fetchList, [source, "catalog-list-media"], options);
 const cachedDetail = unstable_cache(
-  (slug: string) => api<Product>("products/" + encodeURIComponent(slug), { auth: false }),
-  [source, "catalog-detail"], options,
+  (slug: string) => api<Product>("products/" + encodeURIComponent(slug), { auth: false }).then(storefrontProduct),
+  [source, "catalog-detail-media"], options,
 );
 
 export function listProducts(filters: Record<string, string>) {

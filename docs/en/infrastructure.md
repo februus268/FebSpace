@@ -6,13 +6,15 @@ Use this page to find the dashboard, setting, or endpoint to check when a deploy
 
 ## Domains
 
-Manage the `nvcongquyen.tech` zone in [Cloudflare](https://dash.cloudflare.com/). All three names resolved in public DNS at the last check. Verify the provider bindings separately after a DNS change.
+Manage the `nvcongquyen.tech` zone in [Cloudflare](https://dash.cloudflare.com/). Verify the provider bindings separately after a DNS change.
 
 | Public address | Destination | Where to manage it |
 | --- | --- | --- |
 | [febspace.nvcongquyen.tech](https://febspace.nvcongquyen.tech) | Next.js storefront | Vercel project → Domains. Use the record Vercel gives this subdomain. |
 | `api.nvcongquyen.tech` | Spring Boot API | Render service → Custom Domains. Point the Cloudflare `api` CNAME at the Render hostname. |
-| [cdn.nvcongquyen.tech](https://cdn.nvcongquyen.tech) | Public covers and previews | Cloudflare R2 → `febspace-public` → Settings → Custom Domains. Test a known object URL. |
+| Storefront `/media/{productId}/{variant}` | Published covers and previews | Next.js forwards requests to Spring with the service key. Spring checks publication and reads from R2 using the S3 API. |
+
+**Media rollout.** Deploy Spring first, then Next.js. Verify an existing cover and preview on the storefront. In Cloudflare R2 → `febspace-public` → Settings, disable all Custom Domains and the Public Development URL. Check that old direct URLs no longer return objects, then retest the storefront. Keep the existing `R2_PUBLIC_BASE_URL` on Render for matching legacy database references even after disabling public access. The editor uses a separate admin-only route for draft covers.
 
 **Original documents stay private.** Keep public access disabled for `febspace-private00`. Customers download through the authenticated API. Never attach the CDN hostname to this bucket.
 
@@ -38,7 +40,7 @@ Manage the `nvcongquyen.tech` zone in [Cloudflare](https://dash.cloudflare.com/)
 | Vercel | Root directory `frontend`. Set `FEBSPACE_API_URL` and `FEBSPACE_PUBLIC_API_URL` to `https://api.nvcongquyen.tech`. The [API client](../../frontend/src/lib/api.ts) appends `/api/v1/`. Set `NEXT_PUBLIC_SUPPORT_EMAIL` before building. |
 | Render | Root directory `backend`, Dockerfile `./Dockerfile`, build context `.`. Check [Spring properties](../../backend/src/main/resources/application.properties) for runtime variable names. |
 | Neon and Upstash | Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. Keep PostgreSQL SSL enabled. Set `REDIS_HOST` to the bare TCP host, `REDIS_PORT` to the console port, `REDIS_PASSWORD` to the token and `REDIS_SSL_ENABLED=true`. |
-| R2 | Set `R2_PUBLIC_BUCKET=febspace-public`, `R2_PRIVATE_BUCKET=febspace-private00` and `R2_PUBLIC_BASE_URL=https://cdn.nvcongquyen.tech`. Configure `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` on Render. Scope [Object Read & Write](https://developers.cloudflare.com/r2/api/tokens/) to both buckets. |
+| R2 | Set `R2_PUBLIC_BUCKET=febspace-public`, `R2_PRIVATE_BUCKET=febspace-private00` and `R2_PUBLIC_BASE_URL=<legacy media origin>`. Configure `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` on Render. Scope [Object Read & Write](https://developers.cloudflare.com/r2/api/tokens/) to both buckets. |
 
 Keep credentials in provider secret stores and the ignored local `.env.local`. Never paste passwords, access tokens or deploy hook URLs into this document. A docs-only push skips both GitHub Actions workflows.
 

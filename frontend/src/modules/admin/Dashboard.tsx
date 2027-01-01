@@ -1,3 +1,4 @@
+import { editorPath } from "./media";
 import { StatePanel } from "@/shared/ui/state-panel";
 import { NoticeOnMount } from "@/shared/ui/toast";
 import Link from "next/link";
@@ -90,7 +91,7 @@ async function Editor({ id }: { id: string }) {
   try {
     const doc = await adminApi<Document>("admin/products/" + id);
     const { title, id: key, slug, description, category, status, price, coverImageUrl, previewUrl } = doc;
-    return <DocumentEditor key={key} document={{ title, id: key, slug, description, category, status, price, coverImageUrl, previewUrl }} />;
+    return <DocumentEditor key={key} document={{ title, id: key, slug, description, category, status, price, coverImageUrl: editorPath(coverImageUrl), previewUrl: editorPath(previewUrl) }} />;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
