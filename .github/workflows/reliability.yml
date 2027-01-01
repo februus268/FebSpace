@@ -1,0 +1,64 @@
+name: Staging reliability
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["qa/**", "frontend/src/**", "backend/src/**", ".github/workflows/reliability.yml"]
+  pull_request:
+    paths: ["qa/**", "frontend/src/**", "backend/src/**", ".github/workflows/reliability.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: reliability-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: febspace_stage
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: isolated-ci-only
+        ports: ["5432/tcp"]
+        options: --health-cmd "pg_isready -U qa -d febspace_stage" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379/tcp"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            qa/package-lock.json
+            frontend/package-lock.json
+      - name: Build isolated application
+        run: |
+          (cd backend && bash gradlew bootJar --no-daemon)
+          (cd frontend && npm ci --no-audit --no-fund && npm run build)
+          (cd qa && npm ci --ignore-scripts --no-audit --no-fund)
+      - name: Restore, Playwright, bounded load and Lighthouse CI
+        env:
+          PGUSER: qa
+          PGPASSWORD: isolated-ci-only
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          REDIS_PORT: ${{ job.services.redis.ports['6379'] }}
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/pg_dump ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client-16
+          fi
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          export CHROME_PATH="$(command -v google-chrome)"
+          bash qa/stage.sh

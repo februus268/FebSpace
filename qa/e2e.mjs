@@ -1,0 +1,48 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const site = "http://localhost:3096";
+const browser = await chromium.launch({executablePath:process.env.CHROME_PATH, args:["--disable-dev-shm-usage"]});
+try {
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(20000);
+  const errors=[];
+  page.on("pageerror", error => errors.push(error.name));
+  const login = async email => {
+    await page.locator('input[name=email]').fill(email);
+    await page.locator('input[name=password]').fill("FebSpace-qa-Only-123!");
+    await page.locator('input[name=password]').press("Enter");
+  };
+  const sample = page.waitForResponse(r=>r.url()===site+"/telemetry" && r.status()===204);
+  await page.goto(site+"/product?slug=qa-document");
+  await page.getByRole("heading",{name:"QA Document",exact:true}).first().waitFor();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await sample;
+  await page.locator('header a[href="/account/orders"]').click();
+  await page.waitForURL(site+"/login?next=orders");
+  await login("buyer@example.test");
+  await page.waitForURL(site+"/account/orders");
+  const path = await page.locator('a[href$="/receipt"]').getAttribute("href");
+  const pdf = await page.request.get(site+path);
+  assert.equal(pdf.status(),200);
+  assert((await pdf.body()).toString("ascii",0,4)==="%PDF");
+  await page.context().clearCookies();
+  const url = site+"/account/orders?view="+path.split("/")[3];
+  await page.goto(url);
+  await page.waitForURL(site+"/login?view=*");
+  await login("buyer@example.test");
+  await page.waitForURL(url);
+  await page.locator('a[href$="/download"]').waitFor();
+  await page.context().clearCookies();
+  await page.goto(site+"/admin");
+  await page.waitForURL(site+"/login?next=admin");
+  await login("ops@example.test");
+  await page.waitForURL(site+"/admin");
+  await page.goto(site+"/admin?view=operations&section=failed");
+  await page.getByRole("heading",{name:"FS-ABCD1234 · FAILED"}).waitFor();
+  await page.goto(site+"/admin?view=operations&section=alerts");
+  await page.getByRole("heading",{name:/PayOS 1234567/}).waitFor();
+  await page.goto(site+"/admin?view=operations&section=browser");
+  await page.getByText(/product · (TTFB|FCP|LCP)/).first().waitFor();
+  assert.deepEqual(errors,[]);
+  console.log("Store, RUM, login, account link, receipt, and admin checks passed");
+} finally {await browser.close();}
