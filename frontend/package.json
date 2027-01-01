@@ -2,6 +2,8 @@
   "name": "febspace",
   "private": true,
   "scripts": {
+    "predev": "node scripts/prepare-art.mjs",
+    "prebuild": "node scripts/prepare-art.mjs",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",

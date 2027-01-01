@@ -12,22 +12,32 @@ export function Cover({ item, size = "medium" }: {
   const [loaded, setLoaded] = useState<string>();
   const [broken, setBroken] = useState<string>();
   const original = item.coverImageUrl;
-  const candidate = original && original.replace(/\/large(?=\?|$)/, "/" + size);
-  const url = broken === original ? null : candidate === broken ? original : candidate;
-  if (url && broken !== url)
+  const variant = (name: string) => original?.replace(/\/large(?=\?|$)/, "/" + name);
+  const candidate = variant(size);
+  // A missing responsive variant gets one retry using the original image.
+  const responsive = size !== "thumbnail" && original && /\/large(?=\?|$)/.test(original);
+  const srcSet = responsive && broken !== "responsive:" + original
+    ? `${variant("thumbnail")} 240w, ${variant("medium")} 480w, ${original} 800w`
+    : undefined;
+  const url = responsive && !srcSet || broken === candidate ? original : candidate;
+  const request = srcSet ? "responsive:" + original : url;
+  if (url && request && broken !== request && broken !== original)
     return (
       <div className="relative h-full w-full">
-        {loaded !== url && <Skeleton className="absolute inset-0 h-full bg-zinc-200/60" />}
-        <img src={url} alt="" loading={size === "medium" ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer"
+        {loaded !== request && <Skeleton className="absolute inset-0 h-full bg-zinc-200/60" />}
+        <img key={request} sizes={srcSet ? (size === "medium"
+            ? "auto, (min-width: 1024px) 320px, (min-width: 768px) 33vw, (min-width: 370px) 50vw, 100vw"
+            : "(min-width: 768px) 320px, 216px") : undefined}
+          srcSet={srcSet} src={url} alt="" loading={size === "medium" ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer"
           className="cover-image relative h-full w-full object-cover"
           ref={image => {
             // Cached images may finish before hydration attaches the load handler.
             if (image?.complete) {
-              if (image.naturalWidth) setLoaded(url);
-              else setBroken(url);
+              if (image.naturalWidth) setLoaded(request);
+              else setBroken(request);
             }
           }}
-          onLoad={() => setLoaded(url)} onError={() => setBroken(url)} />
+          onLoad={() => setLoaded(request)} onError={() => setBroken(request)} />
       </div>
     );
   return (

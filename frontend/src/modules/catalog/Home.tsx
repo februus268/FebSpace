@@ -1,3 +1,4 @@
+import { artProps } from "./home-art.mjs";
 import { Suspense } from "react";
 import { PopularSkeleton, ProductGridSkeleton } from "./Skeletons";
 import { Card as Panel } from "@/shared/ui/card";
@@ -81,7 +82,9 @@ export default function Home() {
           <MagicCard key={code}>
             <Link href={"/shop?category=" + code} className="category-card">
               <h3 className="category-label">{name}</h3>
-              <img alt="" loading="lazy" decoding="async" src={"/art/home" + artwork[code as keyof typeof artwork] + ".webp"} />
+              <img alt="" loading="lazy" decoding="async"
+                sizes="auto, (min-width: 1024px) min(26vw, 320px), 46vw"
+                {...artProps(artwork[code as keyof typeof artwork])} />
             </Link>
           </MagicCard>
         ))}
