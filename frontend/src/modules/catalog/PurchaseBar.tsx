@@ -29,11 +29,11 @@ export function PurchaseBar({ item, saved, guest, owned, pending }: PurchaseProp
     });
   }
   return (
-    <div className="purchase-bar flex flex-wrap items-center gap-2 sm:gap-3 sm:mt-6">
-      <strong className="text-xl sm:text-4xl sm:w-full font-semibold tracking-tight tabular-nums">
+    <div className="purchase-bar flex flex-wrap items-center gap-2 sm:gap-3 sm:mt-6 sm:border-t sm:pt-5">
+      <strong className="text-xl sm:text-[32px] sm:w-full font-semibold tracking-tight tabular-nums">
         {money(item.price)}
       </strong>
-      <Button asChild variant="default" className="flex-1 h-12 px-3 sm:text-base">
+      <Button asChild variant="default" className="flex-1 min-w-28 h-12 px-2 sm:text-base whitespace-normal leading-4 text-center">
         {owned ? (
           <a href={`/account/orders/${owned}/download`} download>Download</a>
         ) : (

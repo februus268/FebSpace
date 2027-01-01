@@ -7,10 +7,10 @@ export default function Loading() {
       <Skeleton className="hidden sm:block h-5 w-44 mb-6" />
       <div className="document-layout">
         <div>
-          <Skeleton className="document-stage h-auto" />
+          <Skeleton className="document-stage" />
         </div>
         <div>
-          <Skeleton className="w-24 h-5" />
+          <Skeleton className="w-24 h-5 sm:hidden" />
           <Skeleton className="h-20 mt-3 mb-4" />
           <Skeleton className="w-1/2 mb-6" />
           <Skeleton />

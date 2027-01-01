@@ -20,18 +20,18 @@ const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "
 
 function Overview({ item }: { item: Product }) {
   const specs = [
-    { icon: FileText, label: "Document", value: categories[item.category] },
+    { icon: FileText, label: "Category", value: categories[item.category] },
     { icon: Mail, label: "Delivery", value: "Email & My orders" },
     { icon: CalendarDays, label: "Last updated", value: date.format(new Date(item.updatedAt)) },
     { icon: KeyRound, label: "License", value: <Link href="/policies#section3" className="underline underline-offset-4 decoration-line">Personal</Link> },
   ];
   return (
     <>
-      <h2>What you’ll get</h2>
+      <h2>Document details</h2>
       <dl className="mt-6 grid grid-cols-2 gap-y-6 sm:grid-cols-4">
         {specs.map(({ icon: Icon, label, value }) => (
           <div key={label} className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pr-2 sm:not-first:border-l sm:not-first:pl-5 lg:not-first:pl-8">
-            <Icon size={18} className="mt-1 row-span-2 text-brand max-[380px]:hidden" />
+            <Icon size={18} className="mt-1 row-span-2 text-subtle max-[380px]:hidden" />
             <dt className="text-subtle max-[380px]:col-span-full">{label}</dt>
             <dd className="font-medium sm:text-base max-[380px]:col-span-full">{value}</dd>
           </div>
@@ -91,7 +91,7 @@ export function ProductInfo({ item, reviews, owned, tab, select }: {
         className="w-full justify-between sm:justify-start sm:gap-10 p-0 border-b group-data-[orientation=horizontal]/tabs:h-12">
         {["Overview", "Contents", "Reviews", "FAQ"].map(label => (
           <TabsTrigger value={label} key={label}
-            className="text-[13px] sm:text-base text-subtle transition-colors data-[state=active]:!text-brand">{label}</TabsTrigger>
+            className="text-[13px] sm:text-base text-subtle motion-safe:transition-colors data-[state=active]:!text-brand">{label}</TabsTrigger>
         ))}
       </TabsList>
       <TabsContent value="Overview"><Overview item={item} /></TabsContent>
@@ -102,10 +102,10 @@ export function ProductInfo({ item, reviews, owned, tab, select }: {
             sources={item.previewUrls?.length ? item.previewUrls : [item.previewUrl]} title={item.title} />}
         </div>
         {item.previewUrl && !item.previewIsPdf ? (
-          <div className="mt-5 grid gap-4">
+          <div className="mt-6 mx-auto grid max-w-3xl gap-6">
             {(item.previewUrls?.length ? item.previewUrls : [item.previewUrl]).map((src, index) => (
               <img key={src} src={src} alt={`${item.title} sample image ${index + 1}`}
-                className="block h-auto w-full shadow-sm" />
+                loading="lazy" className="block h-auto w-full border shadow-sm" />
             ))}
           </div>
         ) : (

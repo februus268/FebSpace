@@ -36,10 +36,10 @@ function PreviewFile({ src, title }: { src: string; title: string }) {
     </div>
   );
   if (!file) return <p role="status" className="grid min-h-52 place-items-center">Loading preview…</p>;
-  if (file.pdf) return <iframe title={title} src={file.url} className="h-[74dvh] w-full" />;
+  if (file.pdf) return <iframe title={title} src={file.url} className="h-[min(74dvh,calc(94dvh-140px))] w-full" />;
   return (
     <div className="relative bg-soft">
-      <div className="max-h-[74dvh] overflow-auto overscroll-contain">
+      <div className="max-h-[min(74dvh,calc(94dvh-140px))] overflow-auto overscroll-contain">
         <img src={file.url} alt={title + " preview"} onError={() => setFailed(true)}
           className={zoom ? "block w-[180%] max-w-none" : "block h-auto w-full"} />
       </div>
@@ -59,7 +59,7 @@ export function ProductPreview({ src, sources = [src], title }: {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="ml-auto rounded-[10px] px-3 sm:px-5">Open preview <Expand size={18} /></Button>
+        <Button className="rounded-[10px] px-5 min-h-11"><Expand size={18} /> Open preview{sources.length > 1 && ` (${sources.length})`}</Button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}
         overlayClassName="bg-black/60 backdrop-blur-sm motion-reduce:animate-none"
