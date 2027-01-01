@@ -1,0 +1,76 @@
+// Only bind the catalog bucket. Never accept an R2 key or upstream host from the client.
+const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const route = new RegExp(`^/media/(${uuid})/(thumbnail|medium|large|preview)$`);
+const cover = new RegExp(`^/covers/${uuid}(?:/large[.]webp|[.](?:jpg|jpeg|png|webp))$`);
+const preview = new RegExp(`^/previews/${uuid}[.](?:jpg|jpeg|png|webp|pdf)$`);
+const types = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
+
+function fail(status) {
+  return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function serve(response, variant, result, head) {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", variant === "preview" ? "private, no-store" : "private, max-age=0, must-revalidate");
+  headers.set("X-Media-Cache", result);
+  return new Response(head ? null : response.body, { headers });
+}
+
+async function lookup(id, variant, env) {
+  const response = await fetch("https://api.nvcongquyen.tech/api/v1/products?ids=" + id + "&limit=1", {
+    headers: { "X-FebSpace-Key": env.FEBSPACE_SERVICE_KEY, Accept: "application/json" },
+    signal: AbortSignal.timeout(12000),
+    redirect: "error",
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Catalog unavailable");
+  const { data, status } = await response.json();
+  if (status !== 200 || !Array.isArray(data)) throw new Error("Invalid catalog response");
+  const product = data[0];
+  if (product?.id !== id) return null;
+  const isPreview = variant === "preview";
+  const ref = isPreview ? product.previewUrl : product.coverImageUrl;
+  if (!ref) return null;
+  // Old absolute links are identifiers only. All reads use the bucket binding.
+  const path = new URL(ref, "https://local.invalid").pathname;
+  if (!(isPreview ? preview : cover).test(path)) return null;
+  return path.slice(1).replace("/large.webp", "/" + variant + ".webp");
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.hostname !== "febspace.nvcongquyen.tech") return fail(404);
+    if (url.pathname === "/media/draft") return fetch(request);
+    const match = route.exec(url.pathname);
+    if (!match) return fail(404);
+    if (!["GET", "HEAD"].includes(request.method)) return fail(405);
+    if (!env.FEBSPACE_SERVICE_KEY || !env.MEDIA) return fail(503);
+
+    const [, id, variant] = match;
+    const head = request.method === "HEAD";
+    if (!/^\?v=\d{13}$/.test(url.search)) url.search = "";
+    const key = new Request(url.href);
+    const cache = caches.default;
+    const hit = await cache.match(key).catch(() => null);
+    if (hit) return serve(hit, variant, "HIT", head);
+    try {
+      const name = await lookup(id, variant, env);
+      if (!name) return fail(404);
+      const object = await env.MEDIA.get(name);
+      if (!object) return fail(404);
+      const response = new Response(object.body, { headers: {
+        "Content-Type": types[name.split(".").pop()],
+        "Content-Disposition": "inline",
+        "X-Content-Type-Options": "nosniff",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Cache-Control": "public, max-age=60",
+      } });
+      ctx.waitUntil(cache.put(key, response.clone()).catch(() => console.warn("Media cache write failed")));
+      return serve(response, variant, "MISS", head);
+    } catch {
+      return fail(502);
+    }
+  },
+};
