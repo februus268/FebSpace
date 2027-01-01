@@ -60,14 +60,27 @@ public class Discovery {
 
     @GetMapping("/{id}/reviews")
     public ApiResponse<Map<String,Object>> reviews(@PathVariable UUID id,
-            @RequestParam(defaultValue="20") int limit, @RequestParam(defaultValue="0") int offset) {
+            @RequestParam(defaultValue="20") int limit, @RequestParam(defaultValue="0") int offset,
+            @RequestParam(defaultValue="0") int stars) {
+        if (stars < 0 || stars > 5) throw new IllegalArgumentException("Invalid rating.");
         page(limit, offset);
         requirePublished(db, id);
         var report = ratings(id);
         report.put("items", db.queryForList("""
-                SELECT rating,body,updated_at AS "updatedAt" FROM visible_reviews
-                WHERE product_id=? ORDER BY updated_at DESC,order_id LIMIT ? OFFSET ?
-                """, id, limit, offset));
+                SELECT r.public_id AS id,v.rating,v.body,v.updated_at AS "updatedAt",r.shop_reply AS reply,
+                       (SELECT count(*) FROM review_feedback f WHERE f.review_id=r.public_id AND f.kind='HELPFUL') AS helpful
+                FROM visible_reviews v JOIN product_reviews r USING(order_id)
+                WHERE v.product_id=? AND (?=0 OR v.rating=?) ORDER BY v.updated_at DESC,order_id LIMIT ? OFFSET ?
+                """, id, stars, stars, limit, offset));
+        report.put("distribution", db.queryForList("""
+                SELECT rating,count(*) AS total FROM visible_reviews WHERE product_id=? GROUP BY rating
+                """, id));
+        report.put("format", db.queryForObject("""
+                SELECT CASE WHEN lower(storage_key) LIKE '%.pdf' THEN 'PDF'
+                            WHEN lower(storage_key) LIKE '%.zip' THEN 'ZIP'
+                            WHEN lower(storage_key) LIKE '%.fig' THEN 'FIG' END
+                FROM products WHERE id=?
+                """, String.class, id));
         return ApiResponse.ok("Verified reviews", report);
     }
 

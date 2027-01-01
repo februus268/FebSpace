@@ -369,10 +369,18 @@ class OrderControllerTest {
         mvc.perform(put(path).content("{\"rating\":6,\"body\":\"Test\"}")).andExpect(status().isBadRequest());
         mvc.perform(put(path).content(review)).andExpect(status().isOk());
         mvc.perform(put(path).content(review.replace("5","4"))).andExpect(status().isOk());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION,token)).andExpect(jsonPath("$.data.rating").value(4));
+        mvc.perform(get("/api/v1/me/library").header(HttpHeaders.AUTHORIZATION,token))
+                .andExpect(jsonPath("$.data[0].orderId").value(id.toString()))
+                .andExpect(jsonPath("$.data[0].storageKey").doesNotExist());
+        mvc.perform(get(read+"?stars=5")).andExpect(jsonPath("$.data.items").isEmpty())
+                .andExpect(jsonPath("$.data.distribution[0].total").value(1));
         mvc.perform(get(read)).andExpect(jsonPath("$.data.reviewCount").value(1))
                 .andExpect(jsonPath("$.data.ratingValue").value(4))
                 .andExpect(jsonPath("$.data.items[0].email").doesNotExist());
         jdbc.update("INSERT INTO ledger_transactions(order_id,entry_type,description) VALUES (?,'REFUND','Test')",id);
+        mvc.perform(get("/api/v1/me/library").header(HttpHeaders.AUTHORIZATION,token))
+                .andExpect(jsonPath("$.data").isEmpty());
         mvc.perform(get(read)).andExpect(jsonPath("$.data.reviewCount").value(0));
         mvc.perform(put(path).content(review)).andExpect(status().isForbidden());
     }

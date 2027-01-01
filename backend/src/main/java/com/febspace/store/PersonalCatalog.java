@@ -32,6 +32,47 @@ public class PersonalCatalog {
         return id;
     }
 
+    @GetMapping("/library")
+    public ApiResponse<List<Map<String,Object>>> library(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue="20") int limit, @RequestParam(defaultValue="0") int offset,
+            @RequestParam(defaultValue="") String q) {
+        Discovery.page(limit, offset);
+        if (q.length() > 200) throw new IllegalArgumentException("Search too long.");
+        return ApiResponse.ok("Library", db.queryForList("""
+                SELECT o.id AS "orderId", p.title, p.slug, p.status, p.updated_at AS "updatedAt",
+                       CASE WHEN lower(p.storage_key) LIKE '%.pdf' THEN 'PDF'
+                            WHEN lower(p.storage_key) LIKE '%.zip' THEN 'ZIP'
+                            WHEN lower(p.storage_key) LIKE '%.fig' THEN 'FIG' END AS format
+                FROM orders o JOIN products p ON p.id=o.product_id
+                WHERE o.user_id=? AND o.status='COMPLETED' AND strpos(lower(p.title),lower(?))>0
+                AND NOT EXISTS (SELECT 1 FROM ledger_transactions l WHERE l.order_id=o.id AND l.entry_type='REFUND')
+                ORDER BY o.completed_at DESC,o.id LIMIT ? OFFSET ?
+                """, customer(jwt), q.strip(), limit, offset));
+    }
+
+    @GetMapping("/reviews/{id}")
+    public ApiResponse<Map<String,Object>> myReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return ApiResponse.ok("Your review", db.queryForList("""
+                SELECT r.public_id AS id,r.rating,r.body FROM product_reviews r JOIN orders o ON o.id=r.order_id
+                JOIN visible_reviews v ON v.order_id=o.id WHERE o.user_id=? AND o.product_id=?
+                """, customer(jwt), id).stream().findFirst().orElse(null));
+    }
+
+    @PutMapping("/feedback/{id}/{kind}")
+    public ApiResponse<Void> feedback(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @PathVariable String kind) {
+        UUID user = customer(jwt);
+        if (!List.of("HELPFUL", "REPORT").contains(kind)) throw new IllegalArgumentException("Invalid feedback.");
+        limits.check("feedback", jwt.getSubject(), 30, 60);
+        db.update("""
+                INSERT INTO review_feedback(review_id,user_id,kind)
+                SELECT r.public_id,?,? FROM product_reviews r JOIN visible_reviews v USING(order_id)
+                JOIN orders o ON r.order_id=o.id WHERE r.public_id=? AND o.user_id<>?
+                ON CONFLICT DO NOTHING
+                """, user, kind, id, user);
+        return ApiResponse.ok("Feedback received.", null);
+    }
+
     @GetMapping("/wishlist")
     public ApiResponse<List<Map<String,Object>>> wishlist(@AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue="20") int limit, @RequestParam(defaultValue="0") int offset) {
