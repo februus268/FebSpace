@@ -3,7 +3,6 @@ import Link from "next/link";
 import { MailOpen } from "lucide-react";
 import { loginIntent } from "@/modules/auth/destination";
 import ResendVerification from "@/modules/auth/ResendVerification";
-import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 
 export const metadata = {
@@ -27,24 +26,28 @@ export default async function CheckEmail({ searchParams }: {
       <div className="mx-auto grid size-16 place-items-center rounded-full bg-blue-50 text-brand">
         <MailOpen size={32} aria-hidden />
       </div>
-      <h1 className="mt-5 text-3xl sm:text-4xl">Check your email</h1>
+      <h1 className="mt-5 text-3xl sm:text-4xl">{email ? "Check your email" : "Create an account"}</h1>
       <p className="mt-4 text-base leading-6 text-subtle">
-        Open the verification link sent to{email
-          ? <strong className="block text-ink font-semibold [overflow-wrap:anywhere]">{email}</strong>
-          : " your registration email."}
+        {email
+          ? <>Open the verification link sent to <strong className="block text-ink font-semibold [overflow-wrap:anywhere]">{email}</strong></>
+          : "Complete signup to receive a verification email."}
       </p>
-      <p className="mt-4 text-base leading-6">
-        Enter the password you just created to finish signing up. The link expires in 20 minutes.
-      </p>
-      <div className="mt-7 border-t pt-6">
-        <p className="mb-4 text-subtle">No email yet? Check your spam folder.</p>
-        {email ? <ResendVerification email={email} /> : (
-          <Button asChild className="w-full"><Link href="/resend-verification">Resend verification email</Link></Button>
-        )}
-      </div>
+      {email && (
+        <>
+          <p className="mt-4 text-base leading-6">
+            Enter the password you just created to finish signing up. The link expires in 20 minutes.
+          </p>
+          <div className="mt-7 border-t pt-6">
+            <p className="mb-4 text-subtle">No email yet? Check your spam folder.</p>
+            <ResendVerification email={email} />
+          </div>
+        </>
+      )}
       <div className="mt-6 grid gap-4">
         <Link className="text-brand hover:underline" href={"/login" + query}>Already verified? Log in</Link>
-        <Link className="text-subtle underline underline-offset-4" href={"/register" + query}>Use a different email</Link>
+        <Link className="text-subtle underline underline-offset-4" href={"/register" + query}>
+          {email ? "Use a different email" : "Create an account"}
+        </Link>
       </div>
     </Card>
   );
