@@ -53,8 +53,8 @@ class R2PublicStorageTest {
             String cover = storage.uploadPublicAsset(file, "covers", webp, webp, webp);
             assertTrue(cover.endsWith("/large.webp"));
             String folder = "/test-bucket" + java.net.URI.create(cover).resolve(".").getPath();
-            assertEquals(4, uploads.size());
-            for (String name : java.util.List.of("original.png", "thumbnail.webp", "medium.webp", "large.webp")) {
+            assertEquals(3, uploads.size());
+            for (String name : java.util.List.of("thumbnail.webp", "medium.webp", "large.webp")) {
                 assertEquals("public, max-age=604800, s-maxage=2592000, immutable", uploads.get(folder + name));
             }
             try (var stream = storage.open(cover, "thumbnail").stream()) {
