@@ -355,28 +355,27 @@ body:has(.document-detail) { background: var(--color-background); }
 .document-detail h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.16; }
 .document-stage {
   position: relative;
-  display: grid;
-  place-items: center;
-  height: clamp(216px, 29svh, 288px);
-  padding: 20px;
-  border-radius: 16px;
-  background: var(--color-soft);
+  width: min(100%, clamp(144px, 22svh, 216px));
+  height: auto;
+  aspect-ratio: 2 / 3;
+  margin-inline: auto;
+  border-radius: 8px;
 }
 .document-stage img {
+  border-radius: 8px;
   object-fit: contain;
   filter: drop-shadow(0 4px 6px rgb(0 0 0 / .12));
 }
-.document-stage > div { min-height: 0; }
 .document-detail .purchase-bar strong { overflow-wrap: anywhere; }
 @media (max-width: 639px) {
   .document-detail { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   .document-detail :is(textarea, input, button, summary) { scroll-margin-bottom: 112px; }
 }
 @media (min-width: 768px) {
-  .document-stage { height: 440px; padding: 32px; }
+  .document-stage { width: min(100%, 292px); }
 }
 @media (min-width: 1024px) {
-  .document-stage { height: 464px; padding: 28px; }
+  .document-stage { width: min(100%, 320px); }
 }
 .document-info { margin-top: 32px; }
 .document-info [role=tabpanel] { padding: 16px 0 40px; }
