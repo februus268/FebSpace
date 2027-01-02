@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+step=setup
+trap 'if [[ "${GITHUB_ACTIONS:-}" == true ]]; then echo "::error title=Staging failure::$step failed at line $LINENO"; fi' ERR
 cd "$(dirname "$0")"
 export PGHOST=127.0.0.1 PGDATABASE=febspace_stage
 : "${PGPORT:?}" "${PGUSER:?}" "${PGPASSWORD:?}" "${REDIS_PORT:?}" "${CHROME_PATH:?}"
@@ -27,7 +29,9 @@ for i in {1..120}; do
   kill -0 "$backpid" || { tail -n 25 "$work/api.log"; exit 1; }
   sleep 1
 done
+step=fixtures
 psql -X -v ON_ERROR_STOP=1 -1 -f fixtures.sql
+step=restore
 bash restore.sh
 (cd "$web" && exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3096) >"$work/web.log" 2>&1 &
 webpid=$!
@@ -36,7 +40,10 @@ for i in {1..30}; do
   kill -0 "$webpid" || { tail -n 20 "$work/web.log"; exit 1; }
   sleep 1
 done
+step=playwright
 npm run e2e
+step=load
 npm run load
 unset LOCALAPPDATA
+step=lighthouse
 npm run lhci
