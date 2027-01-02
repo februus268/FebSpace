@@ -5,7 +5,7 @@ FROM products ORDER BY updated_at DESC, id DESC LIMIT $1 OFFSET $2;
 -- name: AdminCustomers :many
 SELECT u.id, u.full_name, u.email, u.status, u.created_at, count(o.id)::bigint AS order_count
 FROM users u LEFT JOIN orders o ON o.user_id = u.id
-WHERE u.role = 'CUSTOMER'
+WHERE u.role = 'CUSTOMER' AND NOT EXISTS (SELECT 1 FROM account_security s WHERE s.user_id=u.id AND s.verified_at IS NULL)
 GROUP BY u.id ORDER BY u.created_at DESC, u.id DESC LIMIT $1 OFFSET $2;
 
 -- name: AdminOrders :many

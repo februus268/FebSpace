@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderService {
 
     private final Vouchers vouchers;
+    private final org.springframework.jdbc.core.JdbcTemplate db;
     private final OrdersQueries ordersQueries;
     private final ProductsQueries productsQueries;
     private final UsersQueries usersQueries;
@@ -74,6 +75,11 @@ public class OrderService {
 
     @Transactional(rollbackFor = Exception.class)
     public Placement placeOrResumeOrder(UUID userId, UUID productId, String voucherCode) throws SQLException {
+        return placeOrResumeOrder(userId,productId,voucherCode,null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Placement placeOrResumeOrder(UUID userId, UUID productId, String voucherCode, UUID referral) throws SQLException {
         requireCustomer(userId);
         String code = Vouchers.normalize(voucherCode);
         var created = tryCreateOrder(userId, productId, code);
@@ -90,6 +96,13 @@ public class OrderService {
             paymentService.preparePayment(id);
             order = order.withPayment(paymentService.getPayment(id));
         }
+        if (created.isPresent() && referral != null && order.amount()>0) {
+            db.update("""
+                    INSERT INTO order_sources(order_id,partner)
+                    SELECT ?,g.user_id FROM growth_accounts g JOIN users u ON g.user_id=u.id
+                    WHERE g.code=? AND g.user_id<>? AND u.status='ACTIVE' AND u.role='CUSTOMER'
+                    """,id,referral,userId);
+        }
         return new Placement(order, created.isPresent());
     }
 
@@ -99,8 +112,15 @@ public class OrderService {
         if (!previous.priceChanged() || ordersQueries.cancelUnpaidOrder(previous.id(), userId).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order changed. Check My orders.");
         }
-        return placeOrResumeOrder(userId, previous.productId(),
+        var replacement = placeOrResumeOrder(userId, previous.productId(),
                 previous.voucher() == null || previous.currentPrice() == 0 ? null : previous.voucher().code());
+        if (replacement.created() && replacement.order().amount()>0) {
+            db.update("""
+                    INSERT INTO order_sources(order_id,partner)
+                    SELECT ?,partner FROM order_sources WHERE order_id=?
+                    """,replacement.order().id(),previous.id());
+        }
+        return replacement;
     }
 
     private Optional<UUID> tryCreateOrder(UUID userId, UUID productId, String code) throws SQLException {
@@ -155,7 +175,7 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public String getDownloadStorageKey(UUID userId, UUID orderId) throws SQLException {
+    public UUID downloadableProduct(UUID userId, UUID orderId) throws SQLException {
         requireCustomer(userId);
         var order = ownedOrder(userId, orderId);
         ordersQueries.getCompletedOrderByUserAndProduct(userId, order.productId())
@@ -163,10 +183,7 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "This order is not eligible for download."));
 
-        // Existing owners retain access when a product is archived.
-        return productsQueries.getProductById(order.productId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found."))
-                .storageKey();
+        return order.productId();
     }
 
     private OrderDetails findOwnedOrder(UUID userId, UUID orderId) throws SQLException {

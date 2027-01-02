@@ -49,7 +49,7 @@ public class Operations {
                 db.queryForObject("SELECT count(*) FROM delivery_jobs WHERE state='FAILED'", Long.class),
                 db.queryForObject("SELECT count(*) FROM payment_alerts WHERE acknowledged_at IS NULL", Long.class),
                 db.queryForList("""
-                    SELECT event, sum(occurrences) AS total FROM operations_metrics
+                    SELECT event, max(hour) AS latest, sum(occurrences) AS total FROM operations_metrics
                     WHERE hour >= date_trunc('hour',now()) - interval '23 hours'
                     GROUP BY event ORDER BY total DESC
                     """));

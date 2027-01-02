@@ -2,7 +2,6 @@ package com.febspace.order.api;
 
 import com.febspace.common.response.ApiResponse;
 import com.febspace.order.internal.OrderService;
-import com.febspace.order.internal.DeliveryQueue;
 import com.febspace.order.internal.DeliveryData;
 import com.febspace.order.internal.ReceiptPdfGenerator;
 import com.febspace.common.operations.RequestLimits;
@@ -45,7 +44,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
-    private final DeliveryQueue deliveryQueue;
     private final DeliveryData deliveryData;
     private final ReceiptPdfGenerator receipts;
     private final RequestLimits limits;
@@ -53,16 +51,17 @@ public class OrderController {
     private final PaymentService paymentService;
     private final PayOSGateway gateway;
     private final PrivateFileStorage storage;
+    private final com.febspace.store.Editions editions;
 
     public record PlaceOrderRequest(@NotNull(message = "Product ID is required.") UUID productId,
-            @jakarta.validation.constraints.Size(max=32) String voucherCode) {}
+            @jakarta.validation.constraints.Size(max=32) String voucherCode, UUID referral) {}
 
     @PostMapping
     public ResponseEntity<ApiResponse<OrderDetails>> placeOrder(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody PlaceOrderRequest request) throws SQLException {
         UUID userId = UUID.fromString(jwt.getSubject());
         limits.check("buy", jwt.getSubject(), 20, 60);
-        var result = orderService.placeOrResumeOrder(userId, request.productId(), request.voucherCode());
+        var result = orderService.placeOrResumeOrder(userId, request.productId(), request.voucherCode(), request.referral());
         // The order and payment have committed before any external request.
         if (result.order().priceChanged()) {
             var previous = result.order();
@@ -116,14 +115,6 @@ public class OrderController {
         return ApiResponse.ok("Order retrieved successfully.", order);
     }
 
-    @PostMapping("/{id}/resend")
-    public ApiResponse<Void> resend(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        limits.check("resend", jwt.getSubject(), 5, 3600);
-        limits.check("resend-order", jwt.getSubject() + id, 1, 60);
-        deliveryQueue.resend(UUID.fromString(jwt.getSubject()), id);
-        return ApiResponse.ok("Delivery queued.", null);
-    }
-
     @PostMapping("/{id}/check-payment")
     public ApiResponse<OrderDetails> checkPayment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id)
             throws SQLException {
@@ -155,10 +146,24 @@ public class OrderController {
                 .body(pdf);
     }
 
+    @GetMapping("/{id}/editions")
+    public ApiResponse<java.util.Map<String,Object>> editions(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id)
+            throws SQLException {
+        return editions.describe(orderService.downloadableProduct(UUID.fromString(jwt.getSubject()),id));
+    }
+
     @GetMapping("/{id}/download")
-    public void download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, HttpServletResponse response)
+    public void download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required=false) Integer version, HttpServletResponse response)
             throws SQLException, IOException {
-        String key = orderService.getDownloadStorageKey(UUID.fromString(jwt.getSubject()), id);
+        UUID product = orderService.downloadableProduct(UUID.fromString(jwt.getSubject()),id);
+        var assets = editions.assets(product, version);
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
+        if (assets.size()>1) {
+            editions.zip(assets,response);
+            return;
+        }
+        String key = assets.getFirst().key();
         try (var file = storage.open(key)) {
             response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");

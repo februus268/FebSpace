@@ -112,6 +112,7 @@ public class PersonalCatalog {
         UUID user = customer(jwt);
         limits.check("views", jwt.getSubject(), 120, 60);
         Discovery.requirePublished(db, id);
+        db.update("INSERT INTO shopping_steps(buyer,product,stage) VALUES(?,?,'view')",user,id);
         // Serialize pruning across tabs for this customer.
         db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE", UUID.class, user);
         db.update("""

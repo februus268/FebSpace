@@ -8,7 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.sql.SQLException;
 import java.util.Map;
-import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,10 +43,10 @@ public class AuthController {
             @NotBlank @Size(max=72) String password) {}
 
     @PostMapping("/register")
-    public ApiResponse<Map<String, UUID>> register(@Valid @RequestBody RegisterRequest req) throws SQLException {
+    public ApiResponse<Void> register(@Valid @RequestBody RegisterRequest req) throws SQLException {
         limits.check("register", req.email(), 4, 900);
-        UUID id = authService.signup(req.email(), req.password(), req.fullName());
-        return ApiResponse.ok("Check your email to verify your account.", Map.of("userId", id));
+        authService.signup(req.email(), req.password(), req.fullName());
+        return ApiResponse.ok("Check your email to verify your account.", null);
     }
 
     @PostMapping("/login")

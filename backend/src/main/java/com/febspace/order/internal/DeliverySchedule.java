@@ -28,6 +28,7 @@ class DeliverySchedule {
     public void purge() {
         db.update("DELETE FROM account_links WHERE expires_at<=now()");
         db.update("DELETE FROM request_limits WHERE expires_at<=now()");
+        db.update("DELETE FROM shopping_steps WHERE happened_at<now()-interval '365 days'");
         db.update("DELETE FROM browser_metrics WHERE hour<now()-interval '7 days'");
         db.update("DELETE FROM operations_metrics WHERE hour<now()-interval '7 days'");
         db.update("DELETE FROM payment_checks WHERE NOT needs_review AND next_check<now()-interval '1 day'");

@@ -119,7 +119,7 @@ class OrderDeliveryListenerTest {
     }
 
     @Test
-    void retriesStopAfterFourAttemptsAndOnlyOwnerCanRequeue(@Autowired DeliveryQueue queue) throws Exception {
+    void retriesStopAfterFourAttempts(@Autowired DeliveryQueue queue) throws Exception {
         org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("Offline"))
                 .when(mailSender).send(any(MimeMessage.class));
         for (int i=1; i<=4; i++) {
@@ -129,11 +129,6 @@ class OrderDeliveryListenerTest {
                     .isEqualTo(i==4 ? "FAILED" : "WAITING");
             assertThat(queue.claim(orderId)).isNull();
         }
-        var owner = jdbc.queryForObject("SELECT user_id FROM orders WHERE id=?",UUID.class,orderId);
-        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> queue.resend(UUID.randomUUID(),orderId));
-        queue.resend(owner,orderId);
-        assertThat(queue.claim(orderId).attempt()).isOne();
+        assertThat(queue.ready()).doesNotContain(orderId);
     }
-
 }

@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(properties={"spring.mail.host=localhost","spring.mail.username=test@example.test","febspace.resend.api-key="})
 @AutoConfigureMockMvc
+@org.springframework.test.context.event.RecordApplicationEvents
 @Transactional // Roll back test data after each test.
 class AuthServiceTest {
 
@@ -121,24 +122,20 @@ class AuthServiceTest {
     }
 
     @Test
-    void signupReusesUnverifiedAccountAndReissuesItsVerificationLink() throws Exception {
+    void signupOnlyCreatesCustomerAfterLatestVerification(@Autowired AccountLinks links,
+            @Autowired org.springframework.test.context.event.ApplicationEvents events) throws Exception {
         String email = UUID.randomUUID() + "@example.test";
-        UUID id = authService.signup(email, "first-password", "First Name");
-        String previousDigest = jdbc.queryForObject(
-                "SELECT digest FROM account_links WHERE user_id=? AND purpose='verify'", String.class, id);
-
-        UUID repeatedId = authService.signup(email, "second-password", "Updated Name");
-
-        assertEquals(id, repeatedId);
-        assertNotEquals(previousDigest, jdbc.queryForObject(
-                "SELECT digest FROM account_links WHERE user_id=? AND purpose='verify'", String.class, id));
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT count(*) FROM account_links WHERE user_id=? AND purpose='verify'", Integer.class, id));
+        authService.signup(email,"first-password","First Name");
+        authService.signup(email,"second-password","Updated Name");
+        links.request(email,"verify");
+        var tokens = events.stream(AccountLinks.Link.class).map(AccountLinks.Link::token).toList();
+        assertEquals(3,tokens.size());
+        assertThrows(IllegalArgumentException.class,()->links.redeem(tokens.get(0),"first-password","verify"));
+        assertThrows(IllegalArgumentException.class,()->links.redeem(tokens.get(1),"second-password","verify"));
+        assertThrows(IllegalArgumentException.class,()->links.redeem(tokens.get(2),"first-password","verify"));
+        assertTrue(usersQueries.getUserByEmail(email).isEmpty());
+        links.redeem(tokens.get(2),"second-password","verify");
         assertEquals("Updated Name", usersQueries.getUserByEmail(email).orElseThrow().fullName());
-        assertTrue(passwordEncoder.matches("second-password",
-                usersQueries.getUserByEmail(email).orElseThrow().passwordHash()));
-        assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> authService.login(email, "second-password"));
     }
 
     @Test
@@ -199,15 +196,15 @@ class AuthServiceTest {
     }
 
     @Test
-    void verificationAndResetAreSingleUseAndResetRevokesSessions(@Autowired AccountLinks links) throws Exception {
+    void verificationAndResetAreSingleUseAndResetRevokesSessions(@Autowired AccountLinks links, @Autowired org.springframework.test.context.event.ApplicationEvents events) throws Exception {
         String email = UUID.randomUUID()+"@example.test";
         String password = "temporary-password";
-        UUID id = authService.signup(email, password, "Test");
-        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> authService.login(email,password));
-        String token = "x".repeat(43);
+        authService.signup(email, password, "Test");
+        assertLoginRejected(email,password);
+        String token = events.stream(AccountLinks.Link.class).findFirst().orElseThrow().token();
         String digest = com.febspace.common.operations.RequestLimits.digest(token);
-        assertEquals(1,jdbc.update("UPDATE account_links SET digest=? WHERE user_id=?", digest,id));
         links.redeem(token,password,"verify");
+        UUID id = usersQueries.getUserByEmail(email).orElseThrow().id();
         assertThrows(IllegalArgumentException.class, () -> links.redeem(token,password,"verify"));
         String jwt = authService.login(email,password);
         jwtDecoder.decode(jwt);

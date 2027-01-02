@@ -464,4 +464,83 @@ class OrderControllerTest {
         mvc.perform(get("/api/v1/admin/vouchers").header(HttpHeaders.AUTHORIZATION,admin))
                 .andExpect(jsonPath("$.data[0].redeemed").value(1));
     }
+    @Test
+    void onlyPublishedReplacementsAreAvailableToOwners(@Autowired com.febspace.store.Editions editions) throws Exception {
+        jdbc.update("UPDATE products SET price=0 WHERE id=?",productId);
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION,token).contentType(MediaType.APPLICATION_JSON)
+                .content(body())).andExpect(status().isCreated());
+        UUID order=jdbc.queryForObject("SELECT id FROM orders WHERE product_id=?",UUID.class,productId);
+        jdbc.update("UPDATE products SET storage_key='second.pdf' WHERE id=?",productId);
+        jdbc.update("UPDATE products SET storage_key='draft.pdf',status='DRAFT' WHERE id=?",productId);
+        assertThat(editions.assets(productId,null).getFirst().key()).isEqualTo("second.pdf");
+        assertThat(editions.assets(productId,1).getFirst().key()).isEqualTo("private/guide");
+        String path=ORDERS+"/"+order+"/editions";
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION,token))
+                .andExpect(jsonPath("$.data.versions[0].version").value(2))
+                .andExpect(jsonPath("$.data.versions[0].storageKey").doesNotExist());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION,login("different@example.test","CUSTOMER")))
+                .andExpect(status().isNotFound());
+        jdbc.update("UPDATE products SET status='PUBLISHED' WHERE id=?",productId);
+        UUID other=jdbc.queryForObject("""
+                INSERT INTO products(title,slug,description,category,price,storage_key,status)
+                VALUES ('Extra','extra','Extra','TECH',5000,'extra.pdf','PUBLISHED') RETURNING id
+                """,UUID.class);
+        mvc.perform(post("/api/v1/admin/bundles").header(HttpHeaders.AUTHORIZATION,login("bundle@example.test","ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                {"title":"Pair","slug":"pair","description":"Two","price":4000,"items":["%s","%s"]}
+                """.formatted(productId,other))).andExpect(status().isOk());
+        UUID bundle=jdbc.queryForObject("SELECT id FROM products WHERE slug='pair' AND status='DRAFT'",UUID.class);
+        jdbc.update("UPDATE products SET status='PUBLISHED' WHERE id=?",bundle);
+        assertThat(editions.assets(bundle,null)).hasSize(2);
+    }
+
+    @Test
+    void referralsAndFunnelAreScopedToValidPurchases(
+            @Autowired com.febspace.payment.internal.PaymentService payments) throws Exception {
+        String admin=login("growth@example.test","ADMIN");
+        UUID partner=auth.register("partner@example.test",UUID.randomUUID().toString(),"Partner");
+        UUID ref=jdbc.queryForObject("INSERT INTO growth_accounts(user_id) VALUES(?) RETURNING code",UUID.class,partner);
+        jdbc.update("INSERT INTO shopping_steps(buyer,product,stage) SELECT id,?,'view' FROM users WHERE email=?",productId,buyerEmail);
+        mvc.perform(post("/api/v1/me/checkout/"+productId).header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isOk());
+        String payload="{\"productId\":\""+productId+"\",\"referral\":\""+ref+"\"}";
+        mvc.perform(post(ORDERS).header(HttpHeaders.AUTHORIZATION,token).contentType(MediaType.APPLICATION_JSON)
+                .content(payload)).andExpect(status().isCreated());
+        UUID order=jdbc.queryForObject("SELECT id FROM orders WHERE product_id=?",UUID.class,productId);
+        long code=jdbc.queryForObject("SELECT payos_order_code FROM payments WHERE order_id=?",Long.class,order);
+        payments.confirmPayment(code,59000,"partner-test","{}");
+        mvc.perform(get("/api/v1/admin/growth").header(HttpHeaders.AUTHORIZATION,admin))
+                .andExpect(jsonPath("$.data.partners[0].revenue").value(59000));
+        mvc.perform(get("/api/v1/admin/analytics").header(HttpHeaders.AUTHORIZATION,admin))
+                .andExpect(jsonPath("$.data.funnel.checkout").value(1));
+        jdbc.update("INSERT INTO ledger_transactions(order_id,entry_type,description) VALUES (?,'REFUND','Test')",order);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM partner_conversions",Integer.class)).isZero();
+    }
+
+    @Test
+    void outreachRequiresConsentAtSendTime(@Autowired com.febspace.common.operations.Operations metrics) throws Exception {
+        String admin=login("campaign@example.test","ADMIN");
+        UUID key=jdbc.queryForObject("""
+                INSERT INTO growth_accounts(user_id,marketing,reminders,consent_updated)
+                SELECT id,true,true,now()-interval '1 day' FROM users WHERE email=? RETURNING unsubscribe_key
+                """,UUID.class,buyerEmail);
+        String campaign="{\"id\":\""+UUID.randomUUID()+"\",\"subject\":\"News\",\"body\":\"Test\"}";
+        for(int n=0;n<2;n++) mvc.perform(post("/api/v1/admin/growth/campaigns").header(HttpHeaders.AUTHORIZATION,admin)
+                .contentType(MediaType.APPLICATION_JSON).content(campaign)).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outreach",Integer.class)).isOne();
+        UUID order=UUID.fromString(createOrder());
+        jdbc.update("UPDATE orders SET created_at=now()-interval '6 minutes' WHERE id=?",order);
+        var mail=mock(com.febspace.common.operations.MailDelivery.class);
+        when(mail.configured()).thenReturn(true);
+        var worker=new com.febspace.store.Outreach(jdbc,mail,metrics);
+        org.springframework.test.util.ReflectionTestUtils.setField(worker,"callback",java.net.URI.create("https://store.example.test/auth/callback"));
+        jdbc.update("UPDATE outreach SET due=now()+interval '1 hour'");
+        worker.run();
+        worker.run();
+        verify(mail,times(1)).send(eq(buyerEmail),anyString(),contains("/account/orders?view="+order),anyList(),anyString());
+        mvc.perform(post("/api/v1/growth/unsubscribe/"+key)).andExpect(status().isOk());
+        jdbc.update("UPDATE outreach SET due=now()");
+        worker.run();
+        assertThat(jdbc.queryForObject("SELECT state FROM outreach WHERE campaign IS NOT NULL",String.class)).isEqualTo("SKIPPED");
+    }
+
 }

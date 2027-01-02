@@ -73,7 +73,7 @@ public class SecurityConfig {
                             }
                         })
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/contact", "/api/v1/telemetry").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/contact", "/api/v1/telemetry", "/api/v1/growth/visit/*", "/api/v1/growth/unsubscribe/*").permitAll()
                         .requestMatchers("/api/v1/auth/**", "/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
                         .requestMatchers("/api/v1/orders/**", "/api/v1/users/me", "/api/v1/me/**").authenticated()

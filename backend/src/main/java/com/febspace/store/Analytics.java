@@ -34,7 +34,7 @@ public class Analytics {
                 SELECT (SELECT count(*) FROM wishlist) AS "wishlistItems",
                        (SELECT count(*) FROM visible_reviews) AS "publishedReviews",
                        (SELECT count(*) FROM products WHERE status='PUBLISHED') AS "publishedDocuments",
-                       (SELECT count(*) FROM users WHERE role='CUSTOMER' AND created_at>=now()-? * interval '1 day')
+                       (SELECT count(*) FROM users WHERE role='CUSTOMER' AND NOT EXISTS (SELECT 1 FROM account_security s WHERE s.user_id=users.id AND s.verified_at IS NULL) AND created_at>=now()-? * interval '1 day')
                           AS "newCustomers"
                 """, days));
         totals.put("days",days);
@@ -48,6 +48,32 @@ public class Analytics {
                 WHERE o.status='COMPLETED' AND o.completed_at>=now()-? * interval '1 day'
                 GROUP BY v.code ORDER BY uses DESC,v.code LIMIT 20
                 """, days));
+        totals.put("funnel", db.queryForMap("""
+                WITH views AS (
+                    SELECT buyer,product,min(happened_at) AS start_time FROM shopping_steps
+                    WHERE stage='view' AND happened_at>=now()-? * interval '1 day' GROUP BY buyer,product
+                ), steps AS (
+                    SELECT v.*, (SELECT min(happened_at) FROM shopping_steps
+                        WHERE buyer=v.buyer AND product=v.product AND stage='checkout'
+                        AND happened_at>=v.start_time) AS checkout FROM views v
+                )
+                SELECT count(*) AS viewed,count(checkout) AS checkout,
+                    count(*) FILTER(WHERE EXISTS(SELECT 1 FROM orders o WHERE o.product_id=s.product
+                        AND o.user_id=s.buyer AND o.created_at>=s.checkout)) AS ordered,
+                    count(*) FILTER(WHERE EXISTS(SELECT 1 FROM orders o WHERE o.product_id=s.product
+                        AND o.user_id=s.buyer AND o.created_at>=s.checkout AND o.status='COMPLETED'
+                        AND NOT EXISTS(SELECT 1 FROM ledger_transactions WHERE order_id=o.id AND entry_type='REFUND'))) AS completed
+                FROM steps s
+                """,days));
+        totals.put("leaders",db.queryForList("""
+                SELECT p.title,sum(l.amount) AS revenue,count(*) FILTER(WHERE l.entry_type='SALE_REVENUE') AS sales
+                FROM ledger_transactions l JOIN orders o ON l.order_id=o.id JOIN products p ON o.product_id=p.id
+                WHERE l.created_at>=now()-? * interval '1 day' GROUP BY p.id ORDER BY revenue DESC,p.id LIMIT 10
+                """,days));
+        totals.put("daily",db.queryForList("""
+                SELECT (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day,sum(amount) AS revenue
+                FROM ledger_transactions WHERE created_at>=now()-? * interval '1 day' GROUP BY day ORDER BY day
+                """,days));
         return ApiResponse.ok("Store analytics",totals);
     }
 }

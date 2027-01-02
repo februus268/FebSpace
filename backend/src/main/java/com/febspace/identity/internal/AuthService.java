@@ -33,12 +33,11 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(rollbackFor = Exception.class)
-    public UUID signup(String email, String rawPassword, String fullName) throws SQLException {
+    public void signup(String email, String rawPassword, String fullName) throws SQLException {
         links.requireMail();
         links.checkPassword(rawPassword);
-        UUID id = registerPending(email, rawPassword, fullName);
-        links.enroll(id, email.trim());
-        return id;
+        if (usersQueries.getUserByEmail(email).isPresent()) throw duplicateAccount();
+        links.enroll(email.trim().toLowerCase(java.util.Locale.ROOT),passwordEncoder.encode(rawPassword),fullName);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -51,24 +50,6 @@ public class AuthService {
         return usersQueries.createUser(email, hashedPassword, fullName)
                 .orElseThrow(() -> new IllegalStateException("Failed to create user"))
                 .id();
-    }
-
-    private UUID registerPending(String email, String rawPassword, String fullName) throws SQLException {
-        var ids = db.query("""
-                INSERT INTO users(email,password_hash,full_name)
-                VALUES(lower(btrim(?)),?,?)
-                ON CONFLICT(email) DO UPDATE SET
-                    password_hash=EXCLUDED.password_hash,
-                    full_name=EXCLUDED.full_name,
-                    updated_at=now()
-                WHERE users.provider='LOCAL' AND users.status='ACTIVE'
-                  AND EXISTS(SELECT 1 FROM account_security s
-                      WHERE s.user_id=users.id AND s.verified_at IS NULL)
-                RETURNING id
-                """, (rs, n) -> rs.getObject("id", UUID.class),
-                email, passwordEncoder.encode(rawPassword), fullName);
-        if (ids.isEmpty()) throw duplicateAccount();
-        return ids.getFirst();
     }
 
     private static IllegalArgumentException duplicateAccount() {
