@@ -4,7 +4,7 @@ import { Label, T } from "@/shared/language";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SubmitButton } from "@/shared/ui/submit-button";
-import { LogOut, Receipt, UserRound, Heart, History, Library } from "lucide-react";
+import { Gift, LogOut, Receipt, UserRound, Heart, History, Library } from "lucide-react";
 import { signOut } from "@/modules/auth/actions";
 import { Card } from "@/shared/ui/card";
 
@@ -28,6 +28,7 @@ export default function Account({
               { href: "/account/library", label: "My library", Icon: Library },
               { href: "/account/wishlist", label: "Wishlist", Icon: Heart },
               { href: "/account/recent", label: "Recently viewed", Icon: History },
+              { href: "/account/growth", label: "Email & referrals", Icon: Gift },
               { href: "/account/orders", label: "My orders", Icon: Receipt },
             ].map(({ href, label, Icon }) => (
               <Link

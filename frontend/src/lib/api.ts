@@ -44,7 +44,7 @@ async function request(
     throw new Error("FEBSPACE_API_URL must use HTTPS for remote servers.");
   }
   const headers = new Headers({ Accept: accept, "X-FebSpace-Key": key });
-  if (method === "POST" && (path.startsWith("auth/") || path === "contact" || path === "telemetry") && process.env.VERCEL) {
+  if (method === "POST" && (path.startsWith("auth/") || path.startsWith("growth/visit/") || path === "contact" || path === "telemetry") && process.env.VERCEL) {
     const ip = (await requestHeaders()).get("x-vercel-forwarded-for")?.split(",")[0].trim();
     if (ip) headers.set("X-FebSpace-Client", ip);
   }
@@ -85,8 +85,8 @@ export function downloadReceipt(id: string) {
   return request(`orders/${id}/receipt`, {}, "application/pdf");
 }
 
-export function downloadOrder(id: string) {
-  return request(`orders/${id}/download`, { signal: AbortSignal.timeout(120000) }, "application/octet-stream");
+export function downloadOrder(id: string, version: string|null) {
+  return request(`orders/${id}/download` + (version ? "?version="+version : ""), { signal: AbortSignal.timeout(120000) }, "application/octet-stream");
 }
 
 // Only relay bytes from the service. Do not forward origin URLs, cookies or upstream errors.

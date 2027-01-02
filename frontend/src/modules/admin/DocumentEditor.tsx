@@ -1,4 +1,5 @@
 "use client";
+import { GeminiDraft } from "./GeminiDraft";
 import { useToast } from "@/shared/ui/toast";
 
 import Link from "next/link";
@@ -25,7 +26,9 @@ function clipboardImages(event: ClipboardEvent<HTMLDivElement>) {
   });
 }
 
-export default function DocumentEditor({ document }: { document?: Document }) {
+export default function DocumentEditor({ document, bundle=false }: { document?: Document; bundle?:boolean }) {
+  const [description,setDescription] = useState(document?.description??"");
+  const [category,setCategory] = useState<string>(document?.category??"TECH");
   const notify = useToast();
   const [error, action, busy] = useActionState(saveDocument, "");
   const [title, setTitle] = useState(document?.title ?? "");
@@ -128,6 +131,13 @@ export default function DocumentEditor({ document }: { document?: Document }) {
       <form action={action} className="grid gap-5 min-w-0 font-medium">
         <h1>{document ? "Edit document" : "New document"}</h1>
         {document && <input type="hidden" name="id" value={document.id} />}
+        <GeminiDraft bundle={bundle} apply={draft=>{
+          setTitle(draft.title);
+          if (!custom) setSlug(draft.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+            .replace(/đ/g,"d").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
+          setDescription(draft.description);
+          setCategory(draft.category);
+        }}/>
         <label>Title
           <input name="title" className={field} required maxLength={255} value={title}
             onChange={event => {
@@ -142,12 +152,12 @@ export default function DocumentEditor({ document }: { document?: Document }) {
             value={slug} onChange={e => { setSlug(e.target.value); setCustom(true); }} />
         </label>
         <label>Description
-          <textarea name="description" className={field} required rows={5} defaultValue={document?.description} />
+          <textarea name="description" className={field} required rows={5} value={description} onChange={e=>setDescription(e.target.value)} />
           <span className="note font-normal">Start a line with “- ” for a highlight or “&gt; ” for a note.</span>
         </label>
         <div className="grid sm:grid-cols-2 gap-4">
           <label>Category
-            <select name="category" className={field} defaultValue={document?.category}>
+            <select name="category" className={field} value={category} onChange={e=>setCategory(e.target.value)}>
               {Object.entries(categories).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
             </select>
           </label>
@@ -156,7 +166,7 @@ export default function DocumentEditor({ document }: { document?: Document }) {
               value={price} onChange={e => setPrice(e.target.value)} />
           </label>
         </div>
-        <div>
+        {!bundle && <div>
           <span id="document-file-label">Private document</span>
           <div className="mt-2 flex min-w-0 items-center gap-3 rounded-xl border bg-white p-2 focus-within:ring-[3px] focus-within:ring-ring/50">
             <input
@@ -188,7 +198,7 @@ export default function DocumentEditor({ document }: { document?: Document }) {
           <span id="document-file-hint" className="note">
             PDF, ZIP or FIG up to 25 MB. {document && "Leave empty to keep the existing file."}
           </span>
-        </div>
+        </div>}
         <input type="hidden" name="coverImageUrl" value={cover} />
         <input type="hidden" name="previewUrl"
           value={previews.length ? JSON.stringify(previews.map(item => item.url)) : ""} />

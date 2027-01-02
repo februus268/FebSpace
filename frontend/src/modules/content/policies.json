@@ -14,6 +14,7 @@
     { "title": "Privacy policy", "intro": "We use account and order data to provide your purchases and support.",
       "parts": [["Your data", "We process your name, email, order history, payment references, saved documents and recent views. Review text and ratings are public. Do not include personal information in reviews."],
       ["Service providers", "PayOS processes transfers. Resend delivers transactional and support emails."],
+      ["Referrals and email", "A referral link saves a cookie for 30 days. We count checkout steps and attributed sales. Opt in to news or reminders in your account and unsubscribe there or by email."],
       ["Your choices", "You can clear recently viewed items, remove saved items and delete your reviews. Contact us for account data requests."]] }
   ],
   "vi": [
@@ -29,6 +30,7 @@
     { "title": "Quyền riêng tư", "intro": "FebSpace sử dụng thông tin tài khoản và đơn hàng để giao tài liệu và hỗ trợ bạn.",
       "parts": [["Dữ liệu", "FebSpace xử lý tên, email, lịch sử đơn hàng, mã giao dịch, tài liệu đã lưu và lịch sử xem. Điểm và nội dung đánh giá được công khai. Không ghi thông tin cá nhân trong đánh giá."],
       ["Dịch vụ", "PayOS xử lý chuyển khoản. Resend gửi email giao dịch và hỗ trợ."],
+      ["Giới thiệu và email", "Liên kết giới thiệu lưu cookie 30 ngày. Chúng tôi thống kê các bước thanh toán và đơn qua giới thiệu. Bạn tự chọn nhận tin hoặc nhắc đơn và có thể hủy trong tài khoản hoặc qua email."],
       ["Quyền lựa chọn", "Bạn có thể xóa lịch sử xem, bỏ lưu tài liệu và xóa đánh giá của mình. Hãy liên hệ nếu có yêu cầu về dữ liệu tài khoản."]] }
   ]
 }

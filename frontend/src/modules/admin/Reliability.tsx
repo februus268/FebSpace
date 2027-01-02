@@ -77,7 +77,7 @@ export async function Reliability({ section, page, result }: { section?:string; 
       : tab==="browser" ? "Last 24 hours · Average web vitals and browser error counts by page group."
       : tab==="audit" ? "Admin changes · Times in Vietnam (UTC+7)"
       : "Latest job per order · SENT means accepted by the email provider, not verified inbox delivery."}</p>
-    {!rows.length && <p>No records to display.</p>}
+    {!rows.length && <p>{tab==="alerts"?"No payment alerts awaiting review.":"No records to display."}</p>}
     {rows.slice(0,20).map(row=><div key={row.key} className="between flex-wrap gap-3 py-3 border-t min-w-0">
       <div className="min-w-0 break-words"><h3>{row.title}</h3><p className="note break-all">{row.detail}</p></div>
       {row.value}

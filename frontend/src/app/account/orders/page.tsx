@@ -1,5 +1,5 @@
+import { Editions } from "@/modules/catalog/Editions";
 import { Label, T } from "@/shared/language";
-import ResendButton from "@/modules/checkout/ResendButton";
 import { StatePanel } from "@/shared/ui/state-panel";
 import Link from "next/link";
 import { isId } from "@/modules/catalog/data";
@@ -85,6 +85,7 @@ export default async function Orders({
             <p className="note mt-1">
               <Link className="text-brand hover:underline" href={`/track-order?code=${encodeURIComponent(order.orderCode)}`}>{order.orderCode}</Link> · {accountDate.format(new Date(order.createdAt))}
             </p>
+            {view && order.status==="COMPLETED" && !order.refunded && <Editions id={order.id} order />}
           </div>
           <div className="row flex-wrap gap-3 xl:justify-end">
             <span className="bg-soft rounded-md px-2 py-1 text-sm">
@@ -96,7 +97,7 @@ export default async function Orders({
             )}
             {order.status === "COMPLETED" && !order.refunded && (
               <>
-                <ResendButton id={order.id} />
+                {!view && <Link className="text-brand" href={"?view="+order.id}><T en="Versions" vi="Phiên bản" /></Link>}
                 <Button asChild>
                   <a href={`/account/orders/${order.id}/receipt`} download>
                     <T en="PDF receipt" vi="Biên nhận PDF" />

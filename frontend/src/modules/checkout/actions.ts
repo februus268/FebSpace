@@ -1,9 +1,14 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { isId } from "../catalog/data";
 import type { Order } from "./orders";
+
+export async function trackCheckout(id:string) {
+  if (isId(id)) await api("me/checkout/"+id,{method:"POST"}).catch(()=>null);
+}
 
 export async function quote(productId:string, code:string) {
   if (!isId(productId) || typeof code !== "string" || !/^[a-z0-9_-]{3,32}$/i.test(code)) return null;
@@ -14,9 +19,10 @@ export async function placeOrder(productId: string, _previous: string, form:Form
   if (!isId(productId)) return "Invalid document.";
   let order: Order;
   try {
+    const ref = (await cookies()).get("febspace_ref")?.value;
     order = await api<Order>("orders", {
       method: "POST",
-      body: { productId, voucherCode: String(form.get("voucherCode") ?? "").trim() || undefined },
+      body: { productId, referral: isId(ref) ? ref : undefined, voucherCode: String(form.get("voucherCode") ?? "").trim() || undefined },
       signal: AbortSignal.timeout(36000),
     });
   } catch (error) {
@@ -37,19 +43,6 @@ export async function checkOrder(id: string) {
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) redirect("/login?order=" + id);
     return null;
-  }
-}
-
-export async function resendOrder(id: string) {
-  if (!isId(id)) return "Invalid order.";
-  try {
-    await api("orders/" + id + "/resend", { method: "POST" });
-    return "queued";
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/login?view=" + id);
-    if (error instanceof ApiError && error.status === 429) return "limited";
-    if (error instanceof ApiError && error.status === 409) return "unavailable";
-    return "failed";
   }
 }
 

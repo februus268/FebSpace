@@ -31,7 +31,7 @@ function Description({ text }: { text: string }) {
   );
 }
 
-export default function Gallery(props: PurchaseProps & ReviewProps) {
+export default function Gallery(props: PurchaseProps & ReviewProps & {children:React.ReactNode}) {
   const { item, reviews, owned } = props;
   useEffect(() => {
     if (props.customer) void recordView(item.id);
@@ -59,6 +59,7 @@ export default function Gallery(props: PurchaseProps & ReviewProps) {
             </a>
           </div>
           <Description text={item.description} />
+          {props.children}
           <PurchaseBar {...props} />
           <div className="mt-4 flex items-center flex-wrap gap-3 text-subtle">
             {item.price > 0 && !owned && <span className="flex items-center gap-2 border-r pr-3"><CreditCard size={18} /><T en="VietQR via PayOS" vi="VietQR qua PayOS" /></span>}

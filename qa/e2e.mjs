@@ -32,6 +32,17 @@ try {
   await login("buyer@example.test");
   await page.waitForURL(url);
   await page.locator('a[href$="/download"]').waitFor();
+  assert.equal(await page.getByText(/Resend order link|Gửi lại liên kết/).count(),0);
+  await page.getByText(/(Phiên bản|Version) 1 ·/).waitFor();
+  await page.goto(site+"/account/growth");
+  assert.equal(await page.locator("input[name=marketing]").isChecked(),false);
+  assert.equal(await page.locator("input[name=reminders]").isChecked(),false);
+  await page.getByRole("button",{name:/Tạo liên kết|Create link/}).click();
+  const link = await page.locator("input[readonly]").inputValue();
+  assert.match(link,/\/r\/[a-f0-9-]{36}$/);
+  await page.goto(site+new URL(link).pathname);
+  await page.waitForURL(site+"/shop");
+  assert((await page.context().cookies()).some(c=>c.name==="febspace_ref" && c.httpOnly));
   await page.context().clearCookies();
   await page.goto(site+"/admin");
   await page.waitForURL(site+"/login?next=admin");
@@ -43,6 +54,14 @@ try {
   await page.getByRole("heading",{name:/PayOS 1234567/}).waitFor();
   await page.goto(site+"/admin?view=operations&section=browser");
   await page.getByText(/product · (TTFB|FCP|LCP)/).first().waitFor();
+  for (const [view,title] of [["growth","Email campaign"],["analytics","Conversion funnel"],["bundles","New bundle"]]) {
+    await page.goto(site+"/admin?view="+view);
+    await page.getByRole("heading",{name:title,exact:true}).waitFor();
+  }
+  await page.goto(site+"/admin?view=products&edit=new");
+  await page.getByText("Draft with Gemini").click();
+  await page.getByRole("button",{name:"Generate draft"}).waitFor();
+  assert.equal(await page.locator("select[name=status]").inputValue(),"DRAFT");
   assert.deepEqual(errors,[]);
   console.log("Store, RUM, login, account link, receipt, and admin checks passed");
 } finally {await browser.close();}

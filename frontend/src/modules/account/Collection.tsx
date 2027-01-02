@@ -55,6 +55,7 @@ export async function Collection({ kind, params }: {
             <Link href={productUrl(row.slug)} className="hover:underline">{row.title}</Link>}</h3>
           <p className="note mt-1">{owned ? [row.format, new Date(row.updatedAt).toLocaleDateString(vi ? "vi-VN" : "en-GB")].filter(Boolean).join(" · ") : money(row.price)}</p>
         </div>
+        {owned && <Link className="text-brand" href={"/account/orders?view="+row.orderId}>{vi?"Phiên bản":"Versions"}</Link>}
         {owned && <Button asChild><a download href={"/account/orders/" + row.orderId + "/download"}>{vi ? "Tải xuống" : "Download"}</a></Button>}
         {!owned && kind === "wishlist" && <form action={remove.bind(null,row.id)}><Button>{vi ? "Bỏ lưu" : "Remove"}</Button></form>}
       </article>;

@@ -45,7 +45,7 @@ const labels: Record<string,string> = {
   "Lowest price":"Giá tăng dần", "Highest price":"Giá giảm dần", "Shop by category":"Danh mục tài liệu",
   "All categories":"Tất cả danh mục", "Latest documents":"Tài liệu mới", "View all":"Xem tất cả",
   "Overview":"Tổng quan", "Contents":"Nội dung", "Reviews":"Đánh giá", "FAQ":"FAQ",
-  "Profile":"Hồ sơ", "My orders":"Đơn hàng", "My library":"Thư viện", "Wishlist":"Đã lưu", "Recently viewed":"Đã xem gần đây",
+  "Email & referrals":"Email và giới thiệu", "Profile":"Hồ sơ", "My orders":"Đơn hàng", "My library":"Thư viện", "Wishlist":"Đã lưu", "Recently viewed":"Đã xem gần đây",
   "Document":"Tài liệu", "Delivery":"Nhận tài liệu", "My orders & library":"Đơn hàng và thư viện", "Last updated":"Cập nhật", "License":"Giấy phép",
   "Where is my download link?":"Tôi nhận tài liệu ở đâu?",
   "We email you a link to your order. Sign in to download the document and PDF receipt from My orders.":"Email có liên kết đến đơn hàng. Đăng nhập để tải tài liệu và biên nhận PDF trong mục Đơn hàng.",

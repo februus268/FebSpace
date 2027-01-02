@@ -1,3 +1,7 @@
+import { Analytics } from "./Analytics";
+import { Growth, Bundles } from "./Growth";
+import type { History } from "../catalog/Editions";
+import { ChartColumn, Mail, Package } from "lucide-react";
 import { Reliability } from "./Reliability";
 import { Activity } from "lucide-react";
 import { ReviewInbox } from "./ReviewInbox";
@@ -19,6 +23,9 @@ import DocumentEditor, { type Document } from "./DocumentEditor";
 const sections = [
   ["overview", "Overview", LayoutDashboard],
   ["products", "Documents", FileText],
+  ["bundles", "Bundles", Package],
+  ["analytics", "Analytics", ChartColumn],
+  ["growth", "Email & referrals", Mail],
   ["orders", "Orders", ReceiptText],
   ["customers", "Customers", UserRound],
   ["ledger", "Ledger", BookOpen],
@@ -98,17 +105,25 @@ async function Editor({ id }: { id: string }) {
     const doc = await adminApi<Document>("admin/products/" + id);
     const { title, id: key, slug, description, category, status, price, coverImageUrl, previewUrl } = doc;
     const previewUrls = editorPreviewPaths(previewUrl);
-    return <DocumentEditor key={key} document={{
+    const history = await adminApi<History>("admin/products/"+id+"/editions");
+    return <>
+      <Card className="pad grid gap-2">
+        <h3>{history.items.length?"Bundle contents":"Published versions"}</h3>
+        {history.items.map((row,i)=><p key={i}>{row.title}</p>)}
+        {history.versions.map(row=><p className="note" key={row.version}>Version {row.version} · {date(row.publishedAt)}</p>)}
+        {!history.items.length && !history.versions.length && <p className="note">First version will be recorded on publication.</p>}
+      </Card>
+      <DocumentEditor bundle={!!history.items.length} key={key} document={{
       title, id: key, slug, description, category, status, price,
       coverImageUrl: editorPath(coverImageUrl), previewUrl: previewUrls[0] ?? null, previewUrls,
-    }} />;
+    }} /></>;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   }
 }
 
-export type AdminParams = { view?: string; month?: string; edit?: string; page?: string; saved?: string; section?: string; result?: string };
+export type AdminParams = { days?:string; view?: string; month?: string; edit?: string; page?: string; saved?: string; section?: string; result?: string };
 
 export default function Dashboard({ params }: { params: AdminParams }) {
   const [view, title] = sections.find(([key]) => key === params.view) ?? sections[0];
@@ -133,7 +148,10 @@ export default function Dashboard({ params }: { params: AdminParams }) {
               </Button>
             </div>
             {params.saved === "1" && <NoticeOnMount message="Document saved." />}
-            {view === "operations" ? <><Operations /><Reliability section={params.section} result={params.result} page={page} /></> : view === "reviews" ? <ReviewInbox page={page} /> : view === "overview" ? (
+            {view === "analytics" ? <Analytics period={params.days}/> :
+              view === "growth" ? <Growth page={Number.isInteger(page)&&page>0&&page<1000000?page:1} result={params.result}/> :
+              view === "bundles" ? <Bundles result={params.result}/> :
+              view === "operations" ? <><Operations /><Reliability section={params.section} result={params.result} page={page} /></> : view === "reviews" ? <ReviewInbox page={page} /> : view === "overview" ? (
               <><Revenue month={params.month} /><Operations /><Records view="orders" recent /></>
             ) : <Records view={view} page={Number.isInteger(page) && page > 0 && page < 140000000 ? page : 1} />}
           </>
@@ -146,7 +164,7 @@ export default function Dashboard({ params }: { params: AdminParams }) {
 async function Operations() {
   type Snapshot = {
     mailConfigured: boolean; waiting: number; failed: number; review: number;
-    events: { event: string; total: number }[];
+    events: { event: string; latest?:string; total: number }[];
   };
   const data = await adminApi<Snapshot>("admin/operations").catch(error => {
     unstable_rethrow(error);
@@ -168,7 +186,9 @@ async function Operations() {
       {data.review > 0 && <Link role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900" href="/admin?view=operations&section=alerts">{data.review} PayOS transactions need review →</Link>}
       {data.failed > 0 && <Link className="text-red-700" href="/admin?view=operations&section=failed">Review failed emails →</Link>}
       <h3>Events in the last 24 hours</h3>
-      {data.events.map(item => <p key={item.event} className="between">{item.event}<strong>{item.total}</strong></p>)}
+      {data.events.some(e=>e.event.includes("API")) && <p className="note">API errors are counted separately from payment alerts. Check backend logs for the indicated hour (Vietnam time).</p>}
+      {data.events.map(item => <p key={item.event} className="between gap-3"><span className="min-w-0 break-words">{item.event}
+        {item.latest && <small className="block note">Latest hour · {date(item.latest)}</small>}</span><strong>{item.total}</strong></p>)}
       {!data.events.length && <p className="note">No errors or rate limits recorded.</p>}
     </Card>
   );

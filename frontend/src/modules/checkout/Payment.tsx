@@ -10,10 +10,11 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { money } from "../catalog/data";
 import type { Discount } from "./orders";
-import { quote, checkOrder, checkPayment, placeOrder } from "./actions";
+import { trackCheckout, quote, checkOrder, checkPayment, placeOrder } from "./actions";
 import type { Order } from "./orders";
 
 export function Purchase({ productId, label, allowVoucher }: { productId: string; label: string; allowVoucher?: boolean }) {
+  useEffect(()=>{ void trackCheckout(productId).catch(()=>{}); },[productId]);
   const vi = useVietnamese();
   const [code,setCode] = useState("");
   const [discount,setDiscount] = useState<Discount|null>(null);

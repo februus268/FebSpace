@@ -10,7 +10,7 @@ Các API nghiệp vụ chỉ nhận yêu cầu từ máy chủ Next.js có heade
 
 | Phương thức và đường dẫn | Quyền | Hành vi |
 | --- | --- | --- |
-| POST /auth/register | Công khai | Nhận email, password, fullName. Trả 200 cùng userId |
+| POST /auth/register | Công khai | Nhận email, password, fullName. Trả 200 với data null. Chỉ tạo tài khoản sau khi xác minh email và mật khẩu trong 20 phút |
 | GET /auth/oauth/start/{provider} | Công khai | Nhận challenge, chuyển hướng đến Google hoặc GitHub |
 | POST /auth/oauth/exchange | Công khai | Đổi code dùng một lần và verifier lấy accessToken trong vòng 60 giây |
 | POST /auth/login | Công khai | Nhận email và password. Trả 200 cùng accessToken |

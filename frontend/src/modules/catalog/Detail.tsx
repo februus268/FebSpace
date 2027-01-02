@@ -1,3 +1,4 @@
+import { Editions } from "./Editions";
 import { api } from "@/lib/api";
 import { getSession } from "../auth/session";
 import type { Order } from "../checkout/orders";
@@ -50,7 +51,7 @@ export default async function Detail({
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}} />
     <Gallery customer={customer} mine={mine} key={item.id} item={item} reviews={reviews} saved={saved} guest={!session}
     owned={order?.status === "COMPLETED" && !order.refunded ? order.id : undefined}
-    pending={order?.status === "PENDING"} />
+    pending={order?.status === "PENDING"}><Editions id={item.id} /></Gallery>
     {related.length>0 && <section className="document-detail">
       <h2 className="mb-5">{vi ? "Tài liệu liên quan" : "Related documents"}</h2>
       <div className="latest-grid">{related.map(row=><Card key={row.id} item={storefrontProduct(row)} />)}</div>
