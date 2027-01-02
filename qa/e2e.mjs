@@ -23,7 +23,7 @@ try {
   await login("buyer@example.test");
   await page.waitForURL(site+"/account/orders");
   checkpoint="receipt";
-  const path = await page.locator('a[href$="/receipt"]').getAttribute("href");
+  const path = await page.locator('a[href$="/receipt"]:visible').getAttribute("href");
   const pdf = await page.request.get(site+path);
   assert.equal(pdf.status(),200);
   assert((await pdf.body()).toString("ascii",0,4)==="%PDF");
@@ -34,17 +34,18 @@ try {
   await page.waitForURL(site+"/login?view=*");
   await login("buyer@example.test");
   await page.waitForURL(url);
-  await page.locator('a[href$="/download"]').waitFor();
+  await page.locator('a[href$="/download"]:visible').waitFor();
   assert.equal(await page.getByText(/Resend order link|Gửi lại liên kết/).count(),0);
-  await page.getByText(/(Phiên bản|Version) 1 ·/).waitFor();
+  await page.getByText(/(Phiên bản|Version) 1 ·/).filter({visible:true}).waitFor();
   checkpoint="preferences";
   await page.goto(site+"/account/growth");
-  assert.equal(await page.locator("input[name=marketing]").isChecked(),false);
-  assert.equal(await page.locator("input[name=reminders]").isChecked(),false);
+  // Next.js can temporarily keep a hidden streamed copy of the form in the DOM.
+  assert.equal(await page.locator("input[name=marketing]:visible").isChecked(),false);
+  assert.equal(await page.locator("input[name=reminders]:visible").isChecked(),false);
   await page.getByRole("button",{name:/Tạo liên kết|Create link/}).click();
   checkpoint="share link";
   await page.waitForURL(site+"/account/growth?result=saved");
-  const link = await page.locator("input[readonly]").inputValue();
+  const link = await page.locator("input[readonly]:visible").inputValue();
   assert.match(link,/\/r\/[a-f0-9-]{36}$/);
   checkpoint="referral cookie";
   await page.goto(site+new URL(link).pathname);
@@ -70,9 +71,9 @@ try {
   }
   checkpoint="draft editor";
   await page.goto(site+"/admin?view=products&edit=new");
-  await page.getByText("Draft with Gemini").click();
+  await page.getByText("Draft with Gemini").filter({visible:true}).click();
   await page.getByRole("button",{name:"Generate draft"}).waitFor();
-  assert.equal(await page.locator("select[name=status]").inputValue(),"DRAFT");
+  assert.equal(await page.locator("select[name=status]:visible").inputValue(),"DRAFT");
   checkpoint="browser errors";
   assert.deepEqual(errors,[]);
   console.log("Store, RUM, login, account link, receipt, and admin checks passed");
